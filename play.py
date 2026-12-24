@@ -24,9 +24,9 @@ from hotel import HotelPage
 from lab import CodeLab
 
 RESULT_STYLE = """
-QWidget#good { background: #6bd16b; }
-QWidget#bad { background: #e86a6a; }
-QLabel#verdict { color: #101826; font: bold 16px Consolas, 'DejaVu Sans Mono', monospace; }
+QLabel#good { color: #86e086; }
+QLabel#bad { color: #ff8a8a; }
+QLabel#good, QLabel#bad { font: bold 13px Consolas, 'DejaVu Sans Mono', monospace; }
 QPlainTextEdit#want { background: #0a1220; color: #ffd43b; border: none; padding: 8px; }
 """
 
@@ -53,7 +53,7 @@ QLineEdit#qinp {
 }
 QLabel#qt { color: #ffffff; font-size: 10px; }
 QLabel#qq { color: #ffd43b; font-size: 9px; }
-QLabel#qmsg { color: #ffffff; font-size: 10px; }
+QLabel#qmsg { color: #ffffff; font: 15px Consolas, 'DejaVu Sans Mono', monospace; }
 QPlainTextEdit#qcode {
     background: #101826; color: #e8f1ff; border: 4px solid #0d1828; padding: 8px;
 }
@@ -67,6 +67,8 @@ QPushButton#opt {
 QPushButton#opt:hover { background: #fff3c4; }
 QPushButton#opt:checked { background: #ffd43b; }
 QPushButton#opt:disabled { color: #101826; }
+QPushButton#opt[state="ok"] { background: #dcebc0; border-color: #2f7d3b; }
+QPushButton#opt[state="bad"] { background: #b9bcae; color: #5c6266; }
 """
 
 
@@ -274,10 +276,17 @@ class QuizPage(QWidget):
     def _finish(self):
         """Tacan odgovor: poruka, NEXT i signal solved."""
         self.done = True
-        self.msg.setText("TAČNO!")
+        self.msg.setText("Tačno")
         self.check_btn.hide()
         self.next_btn.show()
         self.solved.emit()
+
+    @staticmethod
+    def _mark(btn, state):
+        """Oznacava odgovor kao tacan ("ok") ili pogresan ("bad", siv); boje su u QUIZ_STYLE."""
+        btn.setProperty("state", state)
+        btn.style().unpolish(btn)
+        btn.style().polish(btn)
 
     def _pick(self, k):
         """Klik na odgovor kad je samo jedan tacan."""
@@ -285,12 +294,12 @@ class QuizPage(QWidget):
             return
         btn = self.buttons[k]
         if k in self.answer:
-            btn.setStyleSheet("background: #6bd16b;")
+            self._mark(btn, "ok")
             self._finish()
         else:
-            btn.setStyleSheet("background: #e86a6a;")
             btn.setEnabled(False)
-            self.msg.setText("Netačno, probaj ponovo.")
+            self._mark(btn, "bad")
+            self.msg.setText("Nije to. Probaj drugi odgovor.")
 
     def _check(self):
         """PROVERI: poredi ukucan tekst ili skup oznacenih odgovora."""
@@ -301,12 +310,12 @@ class QuizPage(QWidget):
         else:
             ok = norm_answer(self.inp.text()) == norm_answer(self.answer)
         if not ok:
-            self.msg.setText("Netačno, probaj ponovo.")
+            self.msg.setText("Još nije tačno. Probaj ponovo.")
             return
         for b in self.buttons:
-            if b.isChecked():
-                b.setStyleSheet("background: #6bd16b;")
             b.setEnabled(False)
+            if b.isChecked():
+                self._mark(b, "ok")
         self.inp.setReadOnly(True)
         self._finish()
 
@@ -353,7 +362,7 @@ class TaskLab(CodeLab):
     open_notebook = Signal()
 
     def __init__(self):
-        """Dodaje NOTEBOOK (samo u slobodnom labu), CHECK, traku sa rezultatom i NEXT, i trazeni ispis."""
+        """Dodaje NOTEBOOK (samo u slobodnom labu), CHECK, rezultat i NEXT u traci ISPIS, i trazeni ispis."""
         super().__init__()
         self.setStyleSheet(self.styleSheet() + RESULT_STYLE)
         self.expected = None
@@ -366,17 +375,16 @@ class TaskLab(CodeLab):
         self.code_bar.addWidget(self.b_check)
         self.b_check.clicked.connect(self.check)
         self.b_next = self._btn("NEXT >")
-        self.result, row, self.verdict = self._strip("")
-        self.verdict.setObjectName("verdict")
-        self.result.setMinimumHeight(44)
-        row.addWidget(self.b_next)
+        self.verdict = QLabel()
+        self.out_bar.insertWidget(1, self.verdict)
+        self.out_bar.addWidget(self.b_next)
+        self.out_strip.setFixedHeight(42)   # da se ekran ne pomera kad se pojavi NEXT
         self.want_strip, _, _ = self._strip("TRAŽENI ISPIS")
         self.want = QPlainTextEdit()
         self.want.setObjectName("want")
         self.want.setReadOnly(True)
         self.want.setFont(self.out.font())
         lay = self.layout()
-        lay.insertWidget(lay.indexOf(self.out_strip), self.result)
         at = lay.indexOf(self.out) + 1
         lay.insertWidget(at, self.want_strip)
         lay.insertWidget(at + 1, self.want, 1)
@@ -385,21 +393,23 @@ class TaskLab(CodeLab):
         self.b_next.clicked.connect(self.next_clicked)
 
     def _show_result(self, ok):
-        """True = zelena traka, False = crvena i trazeni ispis ispod igracevog, None = nista."""
-        self.result.setVisible(ok is not None)
+        """Rezultat pise u traci ISPIS. True = tacno, False = netacno, pa se trazeni ispis
+        otvara ispod igracevog, None = jos nema provere.
+        """
+        self.verdict.setVisible(ok is not None)
         self.want_strip.setVisible(ok is False)
         self.want.setVisible(ok is False)
         self.out_name.setText("TVOJ ISPIS" if ok is False else "ISPIS")
         if ok is None:
             return
-        self.verdict.setText("TAČNO!" if ok else "JOŠ NE. Uporedi ispise.")
         self.want.setPlainText(self.expected)
-        self.result.setObjectName("good" if ok else "bad")
-        self.result.style().unpolish(self.result)   # boja zavisi od imena, pa stil mora ponovo
-        self.result.style().polish(self.result)
+        self.verdict.setText("Tačno" if ok else "Netačno")
+        self.verdict.setObjectName("good" if ok else "bad")
+        self.verdict.style().unpolish(self.verdict)   # boja zavisi od imena, pa stil mora ponovo
+        self.verdict.style().polish(self.verdict)
 
     def run(self):
-        """Nov ispis vise ne odgovara staroj crvenoj traci; zelena ostaje, zbog NEXT-a."""
+        """Nov ispis vise ne odgovara trazenom; "Tacno" ostaje, zbog NEXT-a."""
         if not self.running and self.want.isVisibleTo(self):
             self._show_result(None)
         super().run()

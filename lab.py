@@ -219,7 +219,7 @@ class CodeLab(QWidget):
         self.code.setTabStopDistance(32)
         lay.addWidget(self.code, 3)
 
-        self.out_strip, _, self.out_name = self._strip("ISPIS")
+        self.out_strip, self.out_bar, self.out_name = self._strip("ISPIS")
         lay.addWidget(self.out_strip)
 
         self.out = QPlainTextEdit()

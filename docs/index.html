@@ -92,11 +92,12 @@
         <textarea id="labCode" aria-label="Kod" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
         
         <textarea id="labStdinBox" spellcheck="false" hidden placeholder="Ulaz za input(): svaka linija je jedan odgovor"></textarea>
-        <div id="labResult" role="status" hidden>
-          <span id="labVerdict"></span>
+        <div class="strip" id="labOutStrip">
+          <span id="labOutName">ISPIS</span>
+          <span id="labVerdict" role="status"></span>
+          <span id="labStatus"></span>
           <button class="ybtn" id="labNext" hidden>NEXT &gt;</button>
         </div>
-        <div class="strip"><span id="labOutName">ISPIS</span><span id="labStatus"></span></div>
         <pre id="labOut"></pre>
         <div id="labWantBox" hidden>
           <div class="strip"><span>TRAŽENI ISPIS</span></div>

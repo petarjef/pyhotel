@@ -317,9 +317,9 @@ function loadQuiz(title, t) {
   check.hidden = !(typed || multi);
   box.innerHTML = "";
 
-  const wrong = () => { msg.textContent = "Netačno, probaj ponovo."; };
+  const wrong = () => { msg.textContent = typed || multi ? "Još nije tačno. Probaj ponovo." : "Nije to. Probaj drugi odgovor."; };
   const finish = () => {
-    done = true; msg.textContent = "TAČNO!"; check.hidden = true; $("quizNext").hidden = false;
+    done = true; msg.textContent = "Tačno"; check.hidden = true; $("quizNext").hidden = false;
     progress.mark(cur.floor, cur.level);
   };
   (t.options || []).forEach((o, k) => {
@@ -452,17 +452,17 @@ const lab = (() => {
     if (!on) status.textContent = workerReady ? "Python je spreman." : "";
   }
 
-  // true = zelena traka, false = crvena i trazeni ispis ispod igracevog, null = nista
+  // Rezultat pise u traci ISPIS. true = tacno, false = netacno, pa se trazeni ispis
+  // otvara ispod igracevog, null = jos nema provere
   function showResult(ok) {
-    const box = $("labResult");
-    box.hidden = ok === null;
-    box.className = ok ? "good" : "bad";
-    $("labVerdict").textContent = ok ? "TAČNO!" : "JOŠ NE. Uporedi ispise.";
+    $("labStatus").hidden = ok !== null;   // na telefonu nema mesta za oba
+    $("labVerdict").textContent = ok === null ? "" : ok ? "Tačno" : "Netačno";
+    $("labVerdict").className = ok ? "good" : "bad";
+    $("labOutName").textContent = ok === false ? "TVOJ ISPIS" : "ISPIS";
     $("labWantBox").hidden = ok !== false;
     $("labWant").textContent = ok === false ? expected : "";
-    $("labOutName").textContent = ok === false ? "TVOJ ISPIS" : "ISPIS";
   }
-  // nov ispis vise ne odgovara staroj crvenoj traci; zelena ostaje, zbog NEXT-a
+  // nov ispis vise ne odgovara trazenom; "Tacno" ostaje, zbog NEXT-a
   function clearWrong() { if (!$("labWantBox").hidden) showResult(null); }
 
   function run(isCheck) {

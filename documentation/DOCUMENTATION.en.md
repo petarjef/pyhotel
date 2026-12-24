@@ -200,14 +200,14 @@ Classes:
 
 **Level state** (`LevelsPage.show_floor`): a level is `done` if solved, `cur` if it is the first unsolved one (`lvl == done_count + 1`), otherwise `locked` (button disabled). So levels must be solved **in order**.
 
-**Quiz** (`QuizPage`): with one correct answer a click is graded at once (`_pick`): correct → green, wrong → red and that button is disabled. With two correct answers, or a typed answer, the player confirms with PROVERI (`_check`). `norm_answer` ignores extra spaces and the kind of quotes in a typed answer. Correct → "TAČNO!", NEXT and the `solved` signal; after a wrong answer the player can try again.
+**Quiz** (`QuizPage`): with one correct answer a click is graded at once (`_pick`): correct → green, wrong → grey and that button is disabled. With two correct answers, or a typed answer, the player confirms with PROVERI (`_check`). `norm_answer` ignores extra spaces and the kind of quotes in a typed answer. Correct → "TAČNO!", NEXT and the `solved` signal; after a wrong answer the player can try again.
 
 **Answer checking – the heart of the game** (`TaskLab`):
 1. Click **CHECK** → `check()`: `captured = ""`, `checking = True`, calls `run()`.
 2. While the kernel streams output, the overridden `_write()` appends the text both to `captured` and to the screen.
 3. When the kernel reports it is done (`_set_running(False)`), `_norm(captured)` is compared with `_norm(expected)`.
 4. `same_output` first compares the `_norm` versions (strips trailing spaces from lines and blank lines at the start/end) and then versions where numbers are reduced to a canonical form (`_canon_nums`): `20` and `20.0` count as equal. The web uses the same rule (`LENIENT_NUMBERS`).
-5. `_show_result(ok)`: a match → green "TAČNO!" bar with NEXT, emit `solved`. Otherwise → red "JOŠ NE." bar and the expected output under the player's.
+5. `_show_result(ok)`: the result sits in the ISPIS strip. A match → green "Tačno" and NEXT, emit `solved`. Otherwise → red "Netačno" and the expected output under the player's.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` opens the next level, or returns to the level list after level 12.
 
@@ -220,7 +220,7 @@ Classes:
 - `Enter` keeps the previous line's indentation and adds 4 spaces after a `:`.
 - `Tab` inserts 4 spaces.
 
-**`CodeLab(QWidget)`** – top: BACK and the title, then a KOD strip with RESET/STOP/RUN above the editor and an ISPIS strip above the output (`TaskLab` adds a green CHECK and a green or red result bar, with the expected output under the player's when it is wrong); in order: the task text (scrolls when taller than 240 px), the editor (stretch 3), the output (stretch 2) and a hidden field for `input()`.
+**`CodeLab(QWidget)`** – top: BACK and the title, then a KOD strip with RESET/STOP/RUN above the editor and an ISPIS strip above the output (`TaskLab` adds a green CHECK and the result in the ISPIS strip: "Tačno" and NEXT, or "Netačno" and the expected output under the player's); in order: the task text (scrolls when taller than 240 px), the editor (stretch 3), the output (stretch 2) and a hidden field for `input()`.
 
 **How execution works** (Jupyter protocol):
 1. `ensure_kernel()` → `start_new_kernel("python3")` starts a **separate process** with a Python kernel and returns `km` (KernelManager – controls the process) and `kc` (KernelClient – sends and receives messages). The kernel starts **lazily**, on first use, and stays alive.
@@ -354,7 +354,7 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 4. `get_task(1,2)` returns the task "compute 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) to 4 decimals"; `TaskLab.load_task` sets `expected`.
 5. The player types `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` and clicks CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; the kernel prints; `_poll` collects `stream` messages into `captured`.
-7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)` → green "TAČNO!" bar, `solved` → `progress.mark(1,2)`, NEXT shown.
+7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)` → "Tačno", `solved` → `progress.mark(1,2)`, NEXT shown.
 8. The badge on the floor plate becomes `2/12`.
 
 ---

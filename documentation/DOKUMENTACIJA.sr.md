@@ -200,14 +200,14 @@ Klase:
 
 **Stanje nivoa** (`LevelsPage.show_floor`): nivo je `done` ako je rešen, `cur` ako je prvi nerešen (`lvl == done_count + 1`), inače `locked` (dugme onemogućeno). Znači nivoi se rešavaju **redom**.
 
-**Kviz** (`QuizPage`): kod pitanja sa jednim tačnim odgovorom klik odmah ocenjuje (`_pick`): tačan → zeleno, netačan → crveno i dugme se onemogući. Kod dva tačna odgovora i kod kucanja igrač potvrđuje dugmetom PROVERI (`_check`). `norm_answer` zanemaruje višak razmaka i vrstu navodnika u ukucanom odgovoru. Tačan odgovor → „TAČNO!“, NEXT i signal `solved`; posle netačnog može da se proba ponovo.
+**Kviz** (`QuizPage`): kod pitanja sa jednim tačnim odgovorom klik odmah ocenjuje (`_pick`): tačan → zeleno, netačan → sivo i dugme se onemogući. Kod dva tačna odgovora i kod kucanja igrač potvrđuje dugmetom PROVERI (`_check`). `norm_answer` zanemaruje višak razmaka i vrstu navodnika u ukucanom odgovoru. Tačan odgovor → „TAČNO!“, NEXT i signal `solved`; posle netačnog može da se proba ponovo.
 
 **Provera koda – srce igre** (`TaskLab`):
 1. Klik na **CHECK** → `check()`: `captured = ""`, `checking = True`, pozove `run()`.
 2. Dok kernel šalje ispis, `_write()` (pregazena metoda) dodaje tekst i u `captured` i na ekran.
 3. Kad kernel javi da je završio (`_set_running(False)`), poredi se `_norm(captured)` sa `_norm(expected)`.
 4. `same_output` prvo poredi `_norm` verzije (uklanja razmake na kraju linija i prazne linije na početku/kraju), a zatim i verzije u kojima su brojevi svedeni na kanonski oblik (`_canon_nums`): `20` i `20.0` se smatraju istim. Isto pravilo ima i web (`LENIENT_NUMBERS`).
-5. `_show_result(ok)`: poklapanje → zelena traka „TAČNO!“ sa NEXT, emituj `solved`. Inače → crvena traka „JOŠ NE.“ i traženi ispis ispod igračevog.
+5. `_show_result(ok)`: rezultat piše u traci ISPIS. Poklapanje → zeleno „Tačno“ i NEXT, emituj `solved`. Inače → crveno „Netačno“ i traženi ispis ispod igračevog.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` otvara sledeći nivo, ili vraća na listu nivoa posle 12.
 
@@ -220,7 +220,7 @@ Klase:
 - `Enter` zadržava uvlačenje prethodne linije, a posle `:` dodaje još 4 razmaka.
 - `Tab` ubacuje 4 razmaka.
 
-**`CodeLab(QWidget)`** – vrh: BACK i naslov; ispod tekst zadatka (skroluje se ako je duži od 240 px), traka KOD sa dugmadima RESET/STOP/RUN, editor sa brojevima linija (razmera 3), traka ISPIS, izlaz (razmera 2) i skriveno polje za `input()`. `TaskLab` dodaje zeleno CHECK, a posle provere zelenu traku TAČNO sa NEXT ili crvenu, sa traženim ispisom ispod igračevog.
+**`CodeLab(QWidget)`** – vrh: BACK i naslov; ispod tekst zadatka (skroluje se ako je duži od 240 px), traka KOD sa dugmadima RESET/STOP/RUN, editor sa brojevima linija (razmera 3), traka ISPIS, izlaz (razmera 2) i skriveno polje za `input()`. `TaskLab` dodaje zeleno CHECK, a posle provere rezultat u traci ISPIS: „Tačno“ i NEXT, ili „Netačno“ i traženi ispis ispod igračevog.
 
 **Kako radi izvršavanje** (Jupyter protokol):
 1. `ensure_kernel()` → `start_new_kernel("python3")` pokreće **poseban proces** sa Python kernelom i vraća `km` (KernelManager – upravlja procesom) i `kc` (KernelClient – šalje i prima poruke). Kernel se pokreće **lenjo**, tek pri prvom korišćenju, i ostaje živ.
@@ -354,7 +354,7 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 4. `get_task(1,2)` vraća zadatak „Izračunaj 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) na 4 decimale“; `TaskLab.load_task` postavlja `expected`.
 5. Igrač upiše `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` i klikne CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; kernel ispisuje; `_poll` skuplja `stream` poruke u `captured`.
-7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)` → zelena traka „TAČNO!“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
+7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)` → „Tačno“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
 8. Značka na tabli sprata postaje `2/12`.
 
 ---
