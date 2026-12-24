@@ -69,3 +69,7 @@ It is read online at
 In the game, the Lectures tab opens its chapters from there, so it needs an
 internet connection. The book is by Professors Azdejković, Radojičić and
 Stamenković.
+
+## Known issues
+
+None.
