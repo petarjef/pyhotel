@@ -8,7 +8,7 @@
 
 ## 1. Šta je projekat
 
-**Python Hotel** je edukativna igra za učenje Pythona. Igrač se „penje“ kroz piksel-art hotel: **svaki sprat je jedna lekcija** sa predmeta *Operaciona istraživanja* (knjiga: Aždejković, Radojičić, Stamenković). Ima 16 spratova, a svaki sprat ima 12 nivoa:
+**Python Hotel** je edukativna igra za učenje Pythona. Igrač se „penje“ kroz piksel-art hotel: **svaki sprat je jedna lekcija** sa predmeta *Operaciona istraživanja* (knjiga: Azdejković, Radojičić, Stamenković). Ima 16 spratova, a svaki sprat ima 12 nivoa:
 
 | Spratovi | Nivoi | Šta igrač radi |
 |---|---|---|
@@ -436,3 +436,4 @@ Pogledaj `AUDIT.sr.md`. Većina nalaza je popravljena; ostaje duplirana logika d
 - **Streaming** – prikaz odgovora delimično, dok još stiže.
 - **venv** – izolovano Python okruženje sa sopstvenim bibliotekama.
 
+ 
