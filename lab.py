@@ -1,7 +1,7 @@
 """Code Lab: editor za Python kod sa pravim Jupyter kernelom.
 
 Kod igraca se izvrsava u ZASEBNOM procesu (kernel), pa ne moze da sruci igru, moze da se
-prekine (STOP) i restartuje (RESET), a promenljive ostaju izmedju pokretanja.
+prekine (STOP) i restartuje (RESET). Svako pokretanje krece od prazne memorije (CLEAR_VARS).
 Komunikacija ide porukama preko jupyter_client-a:
   iopub - ispis kernela (print, rezultati, greske, grafici, status)
   stdin - zahtevi za unos (input())
@@ -24,6 +24,10 @@ from PySide6.QtWidgets import (
 # Poruka Matplotlib-a "building the font cache" bi inace usla u ispis i CHECK bi odbio tacno resenje.
 # exec_lines se izvrsava pri svakom pokretanju kernela, pa vazi i posle RESET-a.
 KERNEL_ARGS = ["--IPKernelApp.exec_lines=__import__('logging').getLogger('matplotlib.font_manager').setLevel(40)"]
+
+# Izvrsava se tiho pre svakog pokretanja: brise promenljive iz proslog, da obrisan kod ne utice na nov.
+# Kernel ostaje upaljen, pa se biblioteke ne ucitavaju ponovo (isto radi _run u docs/pyworker.js).
+CLEAR_VARS = "__import__('IPython').get_ipython().reset(new_session=False)"
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
@@ -264,12 +268,13 @@ class CodeLab(QWidget):
             return
         self.out.clear()
         self._clear_images()
+        self.kc.execute(CLEAR_VARS, silent=True)
         # msg_id vezuje odgovore kernela za OVO pokretanje
         self.msg_id = self.kc.execute(self.code.toPlainText())
         self._set_running(True)
 
     def stop(self):
-        """Prekida izvrsavanje (kao Ctrl+C); promenljive ostaju."""
+        """Prekida izvrsavanje (kao Ctrl+C); kernel ostaje upaljen."""
         if self.km and self.running:
             try:
                 self.km.interrupt_kernel()
@@ -277,7 +282,7 @@ class CodeLab(QWidget):
                 pass
 
     def reset(self):
-        """Restartuje kernel: brisu se sve promenljive."""
+        """Restartuje kernel: potpuno svez Python, i biblioteke se ucitavaju ponovo."""
         if not self.km:
             return
         try:
@@ -291,7 +296,7 @@ class CodeLab(QWidget):
         self.msg_id = None
         self._set_running(False)
         self._clear_images()
-        self.out.setPlainText("Python restarted. All variables are cleared.")
+        self.out.setPlainText("Python restarted.")
 
     def _set_running(self, on):
         """Ukljucuje/iskljucuje dugmad RUN i STOP; kad izvrsavanje stane, sakriva polje za unos."""

@@ -67,7 +67,7 @@ Zadaci sprata 20–26 (pandas, scikit‑learn, scipy) i neki kvizovi zavise od t
 *Predlog:* izbaciti naslov ili ga prikazati samo kad pitanje sadrži `print`.
 
 **N8. Zajednički kernel između nivoa.**
-Promenljive prelaze iz nivoa u nivo (README to navodi kao funkciju). Posledica: igrač može da „prođe“ zadatak koji samo ispisuje promenljivu koja je ostala od ranije. Namerno ponašanje, ali vredi znati za odbranu.
+Promenljive prelaze iz nivoa u nivo (README to navodi kao funkciju). Posledica: igrač može da „prođe“ zadatak koji samo ispisuje promenljivu koja je ostala od ranije. U vreme audita je to bilo namerno. **Kasnije promenjeno (decembar 2026):** svako pokretanje sada kreće bez starih promenljivih.
 
 ### Niska
 

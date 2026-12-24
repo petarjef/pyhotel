@@ -119,21 +119,33 @@ h2.big { font-size: 16px; }
 
 /* lab */
 .bar { display: flex; gap: 6px; padding: 8px; background: var(--navy); flex: none; flex-wrap: wrap; align-items: center; }
-#labTask {
+#labTask, #nbTask {
   flex: none; background: var(--paper); color: var(--ink); padding: 12px 14px; line-height: 1.5;
   font-family: Consolas, "Courier New", monospace; font-size: 13px;
   border-bottom: 4px solid var(--dark); white-space: pre-wrap; max-height: 36%; overflow: auto;
 }
-#labCode, #labStdinBox, #labOut {
+#labCode, #labStdinBox, #labOut, .cell textarea, .cell .out {
   font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.45; margin: 0;
   border: 0; padding: 8px; resize: none; width: 100%; tab-size: 4;
 }
 #labCode { flex: 3; min-height: 80px; background: #101826; color: #e8f1ff; outline: none; }
 #labStdinBox { flex: none; height: 54px; background: #172338; color: #ffd43b; outline: none; }
-#labStatus { flex: none; background: var(--navy); color: #9fb6d6; font-size: 8px; padding: 4px 8px; min-height: 18px; }
+#labStatus, #nbStatus { flex: none; background: var(--navy); color: #9fb6d6; font-size: 8px; padding: 4px 8px; min-height: 18px; }
 #labOut { flex: 2; min-height: 60px; background: #0a1220; color: #9be28f; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 #labImgs { flex: none; max-height: 40%; overflow: auto; background: #0a1220; }
-#labImgs img { display: block; max-width: 100%; background: #fff; margin: 6px 0; }
+#labImgs img, .cell img { display: block; max-width: 100%; background: #fff; margin: 6px 0; }
+
+/* notebook */
+#nbCells { background: var(--navy); padding: 8px; }
+.cell { background: #0a1220; border: 2px solid var(--dark); margin-bottom: 8px; }
+.cell:focus-within { border-color: var(--yellow); }
+.cellbar { display: flex; gap: 6px; padding: 6px; align-items: center; }
+.cellbar .count { flex: 1; color: var(--yellow); font-size: 9px; }
+.cell textarea { display: block; overflow: hidden; outline: none; }
+.cell .code { background: #101826; color: #e8f1ff; }
+.cell .stdin { background: #172338; color: #ffd43b; }
+.cell .out { color: #9be28f; max-height: 290px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+.cell .out:empty { display: none; }
 
 /* ai */
 #aiWho { flex: 1; font-size: 8px; min-width: 60px; }

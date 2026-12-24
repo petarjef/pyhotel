@@ -78,6 +78,7 @@
       <div id="v-lab" class="view lab" hidden>
         <div class="bar">
           <button class="ybtn" id="labBack">&lt; BACK</button>
+          <button class="ybtn" id="labBook">NOTEBOOK</button>
           <button class="ybtn" id="labRun">RUN</button>
           <button class="ybtn" id="labStop" disabled>STOP</button>
           <button class="ybtn" id="labReset">RESET</button>
@@ -91,6 +92,19 @@
         <div id="labStatus"></div>
         <pre id="labOut"></pre>
         <div id="labImgs"></div>
+      </div>
+
+      <div id="v-notebook" class="view" hidden>
+        <div class="bar">
+          <button class="ybtn" id="nbBack">&lt; BACK</button>
+          <button class="ybtn" id="nbAdd">+ CELL</button>
+          <button class="ybtn" id="nbAll">RUN ALL</button>
+          <button class="ybtn" id="nbStop" disabled>STOP</button>
+          <button class="ybtn" id="nbReset">RESET</button>
+        </div>
+        <div id="nbTask"></div>
+        <div id="nbStatus"></div>
+        <div id="nbCells" class="scroll"></div>
       </div>
     </section>
 

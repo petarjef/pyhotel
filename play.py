@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 import hotel
 import progress
 import tasks
+from cells import Notebook
 from hotel import HotelPage
 from lab import CodeLab
 
@@ -340,15 +341,19 @@ class TaskLab(CodeLab):
     """Code Lab sa dugmetom CHECK koje poredi output sa ocekivanim."""
     solved = Signal()
     next_clicked = Signal()
+    open_notebook = Signal()
 
     def __init__(self):
-        """Dodaje dugmad CHECK i NEXT u traku iznad editora. layout().itemAt(0) je
+        """Dodaje dugmad NOTEBOOK (samo u slobodnom labu), CHECK i NEXT u traku iznad editora. layout().itemAt(0) je
         horizontalni layout sa dugmadima koji pravi CodeLab.
         """
         super().__init__()
         self.expected = None
         self.checking = False
         self.captured = ""
+        self.b_book = self._btn("NOTEBOOK")
+        self.bar.insertWidget(1, self.b_book)
+        self.b_book.clicked.connect(self.open_notebook)
         self.b_check = self._btn("CHECK")
         self.layout().itemAt(0).layout().addWidget(self.b_check)
         self.b_check.clicked.connect(self.check)
@@ -360,6 +365,7 @@ class TaskLab(CodeLab):
     def load_task(self, text, starter, expected):
         """Otvara zadatak: postavlja ocekivani ispis i pocetni kod."""
         self.expected = expected
+        self.b_book.hide()
         self.b_check.show()
         self.b_next.hide()
         self.start(text, starter)
@@ -367,6 +373,7 @@ class TaskLab(CodeLab):
     def load_free(self):
         """Otvara slobodan Code Lab (bez provere, CHECK je sakriven)."""
         self.expected = None
+        self.b_book.show()
         self.b_check.hide()
         self.b_next.hide()
         self.start("CODE LAB: pisi Python i pritisni RUN (ili Ctrl+Enter).", "")
@@ -408,7 +415,7 @@ class TaskLab(CodeLab):
 
 
 class PlayPage(QStackedWidget):
-    """Upravljac ekrana. Indeksi u stack-u: 0 hotel, 1 nivoi, 2 kviz, 3 lab."""
+    """Upravljac ekrana. Indeksi u stack-u: 0 hotel, 1 nivoi, 2 kviz, 3 lab, 4 notebook."""
     def __init__(self):
         """Pravi ekrane i povezuje signale (ekrani ne znaju jedan za drugog)."""
         super().__init__()
@@ -416,7 +423,8 @@ class PlayPage(QStackedWidget):
         self.levels = LevelsPage()
         self.quiz = QuizPage()
         self.lab = TaskLab()
-        for w in (self.hotel_page, self.levels, self.quiz, self.lab):
+        self.notebook = Notebook()
+        for w in (self.hotel_page, self.levels, self.quiz, self.lab, self.notebook):
             self.addWidget(w)
         self.floor = 1
         self.level = 1
@@ -434,6 +442,8 @@ class PlayPage(QStackedWidget):
         self.lab.solved.connect(self._solved)
         self.quiz.next_clicked.connect(self._next)
         self.lab.next_clicked.connect(self._next)
+        self.lab.open_notebook.connect(self._open_notebook)
+        self.notebook.back.connect(lambda: self.setCurrentIndex(3))
 
     def _open_floor(self, n):
         """Klik na sprat u hotelu: pamti sprat i prikazuje listu nivoa."""
@@ -450,6 +460,11 @@ class PlayPage(QStackedWidget):
         self.lab_from = 0
         self.lab.load_free()
         self.setCurrentIndex(3)
+
+    def _open_notebook(self):
+        """Dugme NOTEBOOK u slobodnom labu: celije sa zajednickom memorijom."""
+        self.setCurrentIndex(4)
+        self.notebook.open()
 
     def _leave_lab(self):
         """Dugme nazad u labu: vraca se tamo odakle je lab otvoren."""

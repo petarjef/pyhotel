@@ -5,11 +5,15 @@ one floor per lesson, by solving quizzes and writing real code.
 
 ## How the code editor works
 
-Your variables stay between runs. If you write `x = 5` and run it, then write
-`print(x)` and run again, it prints 5. This is the same in the Code Lab and in
-the coding levels, and it carries over from one level to the next. Press **RESET**
-to clear everything and start with a clean Python. In the browser version,
-**STOP** also clears your variables.
+Every run starts clean: only the code that is in the editor counts. If you write
+`x = 5`, run it, delete it and then run `print(x)`, you get a `NameError`. This is
+the same in the Code Lab and in the coding levels. **STOP** interrupts a program
+that is still running, and **RESET** restarts Python.
+
+To keep variables between runs, open the **NOTEBOOK** from the Code Lab. It has
+cells that share memory, as in Jupyter, so `np.random.seed(1)` can sit in its own
+cell and run once. **RESET** clears its variables (in the browser, **STOP** does too).
+Cells are kept until you close the game or reload the page.
 
 ## Play
 
@@ -40,6 +44,7 @@ and `python verify_tasks.py` (checks every task and quiz). More in `documentatio
 - **Hotel:** 16 floors that follow the course, with 12 levels each. Floors 1-11 mix quizzes and
   coding tasks. Floors 12-16 (NumPy, Matplotlib, Pandas, Monte Carlo, linear programming) are coding only.
 - **Code Lab:** a built-in Python editor backed by a Jupyter kernel.
+- **Notebook:** cells with shared memory, opened from the Code Lab.
 - **Lectures:** the course book, opened from its website ([dazdejkovic.github.io/OI_25_jb1](https://dazdejkovic.github.io/OI_25_jb1/OI_25_00_uvod.html)). It needs an internet connection.
 - **Monty Python:** an AI tutor that answers Python questions.
   It uses Google Gemini with your own free API key (see below).

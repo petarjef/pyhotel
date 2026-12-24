@@ -371,6 +371,22 @@ function sameOutput(got, expected) {
   return LENIENT_NUMBERS && canonNums(a) === canonNums(b);
 }
 
+// Tasteri u editoru koda (Code Lab i notebook): Ctrl+Enter pokrece, Tab i Enter cuvaju uvlacenje
+function editorKeys(code, onRun) {
+  code.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun(); return; }
+    if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "    "); return; }
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const pos = code.selectionStart, before = code.value.slice(0, pos);
+      const line = before.slice(before.lastIndexOf("\n") + 1);
+      let indent = line.match(/^\s*/)[0];
+      if (line.trimEnd().endsWith(":")) indent += "    ";
+      document.execCommand("insertText", false, "\n" + indent);
+    }
+  });
+}
+
 const lab = (() => {
   let worker = null, running = false, checking = false, captured = "", expected = null, workerReady = false;
   const code = $("labCode"), out = $("labOut"), status = $("labStatus"), stdin = $("labStdinBox");
@@ -422,13 +438,13 @@ const lab = (() => {
   }
 
   function stop() { if (!running) return; newWorker(); setRunning(false); checking = false; out.textContent += "\n[zaustavljeno]"; }
-  function reset() { newWorker(); setRunning(false); checking = false; out.textContent = "Python restarted. All variables are cleared."; $("labImgs").innerHTML = ""; }
+  function reset() { newWorker(); setRunning(false); checking = false; out.textContent = "Python restarted."; $("labImgs").innerHTML = ""; }
 
   function start(taskText, starter, exp, free) {
     expected = exp; checking = false;
     $("labTask").textContent = taskText;
     code.value = starter; out.textContent = ""; $("labImgs").innerHTML = "";
-    $("labCheck").hidden = free; $("labNext").hidden = true;
+    $("labCheck").hidden = free; $("labBook").hidden = !free; $("labNext").hidden = true;
     stdin.value = ""; syncStdin();
     showView("play", "v-lab");
     if (!worker) newWorker();   // zagrej Python dok korisnik cita zadatak
@@ -444,18 +460,7 @@ const lab = (() => {
   $("labNext").onclick = next;
   $("labBack").onclick = () => { if (cur.from === "levels") showLevels(); else { showView("play", "v-hotel"); hotel.draw(); } };
   code.addEventListener("input", syncStdin);
-  code.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(false); return; }
-    if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "    "); return; }
-    if (e.key === "Enter") {
-      e.preventDefault();
-      const pos = code.selectionStart, before = code.value.slice(0, pos);
-      const line = before.slice(before.lastIndexOf("\n") + 1);
-      let indent = line.match(/^\s*/)[0];
-      if (line.trimEnd().endsWith(":")) indent += "    ";
-      document.execCommand("insertText", false, "\n" + indent);
-    }
-  });
+  editorKeys(code, () => run(false));
   return { start };
 })();
 
@@ -464,6 +469,124 @@ function openFreeLab() {
   cur.from = "hotel";
   lab.start("CODE LAB: pisi Python i pritisni RUN (ili Ctrl+Enter).", "", null, true);
 }
+
+/* ---------------- Notebook ---------------- */
+// Celije dele memoriju, kao u Jupyteru (isto kao cells.py). Ima svoj Worker, pa mu
+// pokretanja u Code Labu ne brisu promenljive.
+const notebook = (() => {
+  const INTRO = "NOTEBOOK: ćelije dele memoriju, a promenljive ostaju do RESET-a.\nShift+Enter pokreće ćeliju i prelazi na sledeću.";
+  const box = $("nbCells"), status = $("nbStatus");
+  let worker = null, cells = [], queue = [], active = null, n = 0;   // active: celija koja se izvrsava
+
+  const note = (extra) => { $("nbTask").textContent = INTRO + (extra ? "\n" + extra : ""); };
+
+  function newWorker() {
+    if (worker) worker.terminate();
+    worker = new Worker("pyworker.js");
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (m.t === "status") status.textContent = m.s;
+      else if (m.t === "ready") status.textContent = "Python je spreman.";
+      else if (m.t === "fatal") {
+        const s = "Python nije mogao da se ucita: " + m.s;
+        status.textContent = s;
+        if (active) { active.out.textContent += s; active.count.textContent = "[ ]"; }
+        active = null; dropQueue(); buttons();
+      } else if (!active) return;
+      else if (m.t === "out") active.out.textContent += m.s;
+      else if (m.t === "figs") m.figs.forEach((b64) => { const im = new Image(); im.src = "data:image/png;base64," + b64; active.imgs.appendChild(im); });
+      else if (m.t === "done") {
+        active.count.textContent = `[${++n}]`;
+        active = null; status.textContent = "Python je spreman.";
+        if (!m.ok) dropQueue();     // posle greske se preostale celije ne pokrecu
+        nextInQueue();
+      }
+    };
+  }
+  function buttons() { $("nbStop").disabled = !active; }
+  function dropQueue() { queue.forEach((c) => (c.count.textContent = "[ ]")); queue = []; }
+
+  function enqueue(list) {
+    for (const c of list) if (c !== active && !queue.includes(c)) { queue.push(c); c.count.textContent = "[*]"; }
+    if (!active) nextInQueue();
+  }
+  function nextInQueue() {
+    active = queue.shift() || null;
+    buttons();
+    if (!active) return;
+    if (!worker) newWorker();
+    active.out.textContent = ""; active.imgs.innerHTML = "";
+    status.textContent = "Pokrecem...";
+    worker.postMessage({ t: "run", keep: true, code: active.code.value, stdin: active.stdin.value ? active.stdin.value.split("\n") : [] });
+  }
+
+  function addCell() {
+    const el = document.createElement("div");
+    el.className = "cell";
+    el.innerHTML = `<div class="cellbar"><span class="count">[ ]</span>
+      <button class="ybtn">RUN</button><button class="ybtn">UP</button><button class="ybtn">DOWN</button><button class="ybtn">DELETE</button></div>
+      <textarea class="code" rows="2" aria-label="Kod" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+      <textarea class="stdin" rows="2" hidden spellcheck="false" placeholder="Ulaz za input(): svaka linija je jedan odgovor"></textarea>
+      <pre class="out"></pre><div class="imgs"></div>`;
+    const q = (s) => el.querySelector(s);
+    const c = { el, count: q(".count"), code: q(".code"), stdin: q(".stdin"), out: q(".out"), imgs: q(".imgs") };
+    const [run, up, down, del] = el.querySelectorAll("button");
+    run.onclick = () => enqueue([c]);
+    up.onclick = () => move(c, -1);
+    down.onclick = () => move(c, 1);
+    del.onclick = () => remove(c);
+    c.code.addEventListener("input", () => {
+      c.code.style.height = "auto"; c.code.style.height = c.code.scrollHeight + "px";
+      c.stdin.hidden = !/\binput\s*\(/.test(c.code.value);
+    });
+    c.code.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || !e.shiftKey) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      enqueue([c]);
+      const nxt = cells[cells.indexOf(c) + 1] || addCell();
+      nxt.code.focus(); nxt.el.scrollIntoView({ block: "nearest" });
+    });
+    editorKeys(c.code, () => enqueue([c]));
+    cells.push(c); box.appendChild(el);
+    return c;
+  }
+  function move(c, d) {
+    const i = cells.indexOf(c), j = i + d;
+    if (j < 0 || j >= cells.length) return;
+    cells.splice(i, 1); cells.splice(j, 0, c);
+    box.insertBefore(c.el, cells[j + 1] ? cells[j + 1].el : null);
+  }
+  function remove(c) {
+    if (c === active) return;     // prvo mora da stane
+    queue = queue.filter((x) => x !== c);
+    cells = cells.filter((x) => x !== c);
+    c.el.remove();
+    if (!cells.length) addCell();
+  }
+
+  // Pyodide ne moze da se prekine, pa i STOP pravi nov Python
+  function restart(why) {
+    active = null; queue = []; n = 0;
+    cells.forEach((c) => (c.count.textContent = "[ ]"));
+    newWorker(); buttons(); note(why + ": pokreni ćelije ponovo.");
+  }
+
+  $("nbAdd").onclick = () => { const c = addCell(); c.code.focus(); c.el.scrollIntoView({ block: "nearest" }); };
+  $("nbAll").onclick = () => enqueue(cells);
+  $("nbStop").onclick = () => { if (active) { active.out.textContent += "\n[zaustavljeno]"; restart("Python je zaustavljen i promenljive su obrisane"); } };
+  $("nbReset").onclick = () => restart("Python je restartovan");
+  $("nbBack").onclick = () => showView("play", "v-lab");
+
+  function open() {
+    note();
+    if (!cells.length) addCell();
+    showView("play", "v-notebook");
+    if (!worker) newWorker();
+    cells[0].code.focus();
+  }
+  return { open };
+})();
+$("labBook").onclick = notebook.open;
 
 /* ---------------- AI tutor (Gemini) ---------------- */
 const SYSTEM =

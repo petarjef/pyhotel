@@ -30,11 +30,17 @@ warnings.filterwarnings("ignore", message=".*non-interactive.*")
 import logging
 logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 
-import ast, traceback
-_ns = globals()
+import ast, traceback, types
+_host = sys.modules["__main__"]   # cuva ovaj modul dok ga _run zamenjuje
 
-def _run(src):
+def _run(src, keep=False):
     # kao Jupyter: poslednji izraz se ispisuje; greske bez internih frejmova
+    # svako pokretanje dobija nov, prazan __main__, da promenljive iz proslog ne ostanu (isto kao CLEAR_VARS u lab.py)
+    # keep=True (notebook): celije dele isti __main__, pa promenljive ostaju
+    main = sys.modules["__main__"]
+    if not keep or main is _host:
+        main = sys.modules["__main__"] = types.ModuleType("__main__")
+    _ns = main.__dict__
     try:
         tree = ast.parse(src, "<code>", "exec")
         last = None
@@ -45,13 +51,15 @@ def _run(src):
             v = eval(compile(last, "<code>", "eval"), _ns)
             if v is not None:
                 print(repr(v))
+        return True
     except SystemExit:
-        pass
+        return True
     except BaseException as e:
         tb = e.__traceback__.tb_next if e.__traceback__ else None
         if isinstance(e, SyntaxError):
             tb = None
         sys.stderr.write("".join(traceback.format_exception(type(e), e, tb)))
+        return False
 
 def __grab_figs():
     import sys, io, base64
@@ -98,13 +106,14 @@ onmessage = async (e) => {
     return;
   }
   stdinLines = m.stdin || [];
+  let ok = false;
   try {
     await py.loadPackagesFromImports(m.code, {
       messageCallback: (s) => postMessage({ t: "status", s }),
       errorCallback: (s) => postMessage({ t: "status", s }),
     });
     postMessage({ t: "status", s: "Radi..." });
-    py.globals.get("_run")(m.code);
+    ok = py.globals.get("_run")(m.code, !!m.keep);
   } catch (err) {
     postMessage({ t: "out", s: cleanTrace(String(err.message || err)) + "\n" });
   }
@@ -112,5 +121,5 @@ onmessage = async (e) => {
     const figs = py.globals.get("__grab_figs")().toJs();
     if (figs.length) postMessage({ t: "figs", figs });
   } catch (_) {}
-  postMessage({ t: "done" });
+  postMessage({ t: "done", ok });
 };

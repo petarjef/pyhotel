@@ -34,7 +34,7 @@ There are **two versions** of the same game:
 |---|---|---|
 | **Python 3.12+** | desktop | The language we teach; all logic is written in it |
 | **PySide6 (Qt 6)** | desktop UI | Official Qt for Python: windows, widgets, drawing (`QPainter`), threads (`QThread`), web view (`QWebEngineView`) |
-| **jupyter_client + ipykernel** | desktop lab | A real Python kernel as in a Jupyter notebook: keeps variables between runs, supports `input()`, interrupt and restart |
+| **jupyter_client + ipykernel** | desktop lab | A real Python kernel as in a Jupyter notebook: stays running so libraries load only once, supports `input()`, interrupt and restart |
 | **google-genai** | desktop AI | Official Gemini API library (streamed answers) |
 | **Plain JavaScript** | web | Simple, no build step, works on GitHub Pages |
 | **Pyodide 0.27.2** | web lab | CPython compiled to WebAssembly – real Python in the browser, no server |
@@ -54,6 +54,7 @@ pyhotel/
 ├── play.py             ← the "game": hotel → levels → quiz / lab; answer checking
 ├── hotel.py            ← hotel drawing (QPainter), floor clicks
 ├── lab.py              ← Code Lab: editor + Jupyter kernel
+├── cells.py            ← Notebook: cells with shared memory
 ├── tasks.py            ← ALL data: floors, 66 quiz questions, 126 tasks (+ solutions)
 ├── progress.py         ← saves solved levels in progress.json
 ├── ai.py               ← chat with the Gemini tutor + ACCOUNT page
@@ -235,7 +236,9 @@ Classes:
 6. `input()` → the kernel sends `input_request`; a `QLineEdit` appears and Enter sends `kc.input(text)`.
 7. **STOP** → `km.interrupt_kernel()` (like Ctrl+C). **RESET** → `km.restart_kernel()` (all variables are wiped). On app exit (`aboutToQuit`) `shutdown()` is called.
 
-**Why a kernel and not `exec()`/`subprocess`?** Variables persist between runs (the README promises that), and user code cannot crash the game itself because it runs in another process.
+**Why a kernel and not `exec()`/`subprocess`?** The kernel stays running, so NumPy and Matplotlib load only once; before each run `CLEAR_VARS` silently wipes the variables, so every run starts clean. User code cannot crash the game itself because it runs in another process.
+
+**Notebook (`cells.py`)** – opened with the NOTEBOOK button in the free Code Lab. `Notebook` inherits from `CodeLab` but has its own kernel and never calls `CLEAR_VARS`, so cells share memory until RESET. Cells wait in a `queue` and run one at a time; after an error the rest are not run. `Shift+Enter` runs a cell and moves to the next one.
 
 ### 6.5 `progress.py`
 - Solved levels are stored under the key `solved_v2` (the 16-floor layout); in the browser it is `pyhotel.solved.v2`.
@@ -282,6 +285,7 @@ Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries c
 | `hotel` | Same drawing as `hotel.py` but on `<canvas>` using `devicePixelRatio` (sharp on retina screens); click → floor/door; confetti |
 | `getTask`, `showLevels`, `loadQuiz` | Same as `get_task`, `LevelsPage`, `QuizPage` |
 | `lab` | Manages the Web Worker: RUN, CHECK, STOP, RESET, `input()` |
+| `notebook` | Cells with shared memory (like `cells.py`), in a separate Worker; `keep: true` in the message keeps `__main__` between cells. STOP creates a new Worker, so it clears the variables |
 | `sameOutput` | Output comparison; `LENIENT_NUMBERS` treats `20` and `20.0` as equal |
 | `chat` | Gemini via `fetch` and reading a *Server-Sent Events* stream |
 
@@ -292,7 +296,7 @@ Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries c
 4. `input()`: JS holds the lines from the box under the editor; `setStdin` returns one line at a time (when none are left → `EOFError`).
 5. Libraries: `loadPackagesFromImports(code)` finds and loads `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib` automatically.
 6. **Plots**: `__grab_figs()` saves every open matplotlib figure as PNG (base64) and sends it to the page, which displays it.
-7. **STOP / RESET**: Pyodide cannot be interrupted from inside, so the **whole Worker is killed (`terminate`) and a new one is created** – hence STOP in the browser clears variables (the README says so).
+7. **STOP / RESET**: Pyodide cannot be interrupted from inside, so the **whole Worker is killed (`terminate`) and a new one is created**. Each run gets a new, empty `__main__` module, so variables never carry over from the previous run.
 
 Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `done`, `fatal`.
 
@@ -309,7 +313,7 @@ Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `don
 | Hotel drawing | `QPainter` | `<canvas>` 2D |
 | Python | Jupyter kernel (process) | Pyodide (WASM) in a Worker |
 | Libraries | installed in venv | loaded on demand from a CDN |
-| STOP | interrupt, variables stay | worker restart, variables are wiped |
+| STOP | interrupt, the kernel stays running | worker restart, Python loads again |
 | Plots | shown as images below the output | shown as images below the output |
 | Output comparison | `20` = `20.0` (`same_output`) | `20` = `20.0` (`LENIENT_NUMBERS`) |
 | Progress | `progress.json` | `localStorage` |
@@ -356,7 +360,7 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 ## 11. Questions the committee may ask (and answers)
 
 **Why a Jupyter kernel instead of `exec()`?**
-The player's code runs in a separate process: it cannot crash the game, it can be interrupted (STOP) and restarted (RESET), and variables persist between runs as in Jupyter.
+The player's code runs in a separate process: it cannot crash the game, it can be interrupted (STOP) and restarted (RESET), and every run starts with no variables left over from the previous one.
 
 **How does the game know a task is solved?**
 It captures the kernel output (`stream` messages), normalises it (`_norm`) and compares it with the expected output. It does not check *how* it was solved, only *what* is printed.
@@ -367,7 +371,7 @@ A single source of truth prevents inconsistencies. `build_web_data.py` produces 
 **Why `QThread` for the AI?**
 The network call takes time; on the main thread it would freeze the window. The Worker emits signals (`chunk`, `failed`) and the GUI receives them on the main thread (Qt transfers them safely).
 
-**Why does STOP clear variables in the browser?**
+**Why does STOP restart Python in the browser?**
 Pyodide is single-threaded WebAssembly that cannot be interrupted from outside; the only way is to kill the Worker.
 
 **Where is the API key and is it safe?**

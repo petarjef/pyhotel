@@ -34,7 +34,7 @@ Postoje **dve verzije** iste igre:
 |---|---|---|
 | **Python 3.12+** | desktop | Jezik koji učimo, sav kod je u njemu |
 | **PySide6 (Qt 6)** | desktop UI | Zvanični Qt za Python; imamo prozore, widgete, crtanje (`QPainter`), niti (`QThread`), web prikaz (`QWebEngineView`) |
-| **jupyter_client + ipykernel** | desktop lab | Pravi Python kernel kao u Jupyter notebooku: čuva promenljive između pokretanja, podržava `input()`, prekid i restart |
+| **jupyter_client + ipykernel** | desktop lab | Pravi Python kernel kao u Jupyter notebooku: ostaje upaljen pa se biblioteke učitavaju samo jednom, podržava `input()`, prekid i restart |
 | **google-genai** | desktop AI | Zvanična biblioteka za Gemini API (streaming odgovora) |
 | **JavaScript (bez frameworka)** | web | Jednostavno, nema build koraka, radi na GitHub Pages |
 | **Pyodide 0.27.2** | web lab | CPython kompajliran u WebAssembly – pravi Python direktno u browseru, bez servera |
@@ -54,6 +54,7 @@ pyhotel/
 ├── play.py             ← „igra“: hotel → nivoi → kviz / lab; provera rešenja
 ├── hotel.py            ← crtanje hotela (QPainter), klikovi na spratove
 ├── lab.py              ← Code Lab: editor + Jupyter kernel
+├── cells.py            ← Notebook: ćelije sa zajedničkom memorijom
 ├── tasks.py            ← SVI podaci: spratovi, 66 kviz pitanja, 126 zadataka (+ rešenja)
 ├── progress.py         ← čuvanje rešenih nivoa u progress.json
 ├── ai.py               ← čet sa Gemini AI tutorom + stranica ACCOUNT
@@ -235,7 +236,9 @@ Klase:
 6. `input()` → kernel šalje `input_request`; prikaže se `QLineEdit`, a Enter šalje `kc.input(text)`.
 7. **STOP** → `km.interrupt_kernel()` (kao Ctrl+C). **RESET** → `km.restart_kernel()` (brišu se sve promenljive). Pri gašenju aplikacije (`aboutToQuit`) poziva se `shutdown()`.
 
-**Zašto kernel, a ne `exec()`/`subprocess`?** Promenljive ostaju između pokretanja (README to garantuje), a korisnički kod ne može da sruši samu igru jer radi u drugom procesu.
+**Zašto kernel, a ne `exec()`/`subprocess`?** Kernel ostaje upaljen, pa se NumPy i Matplotlib učitavaju samo jednom; pre svakog pokretanja `CLEAR_VARS` tiho briše promenljive, pa svako kreće od prazne memorije. Korisnički kod ne može da sruši samu igru jer radi u drugom procesu.
+
+**Notebook (`cells.py`)** – otvara se dugmetom NOTEBOOK u slobodnom Code Labu. `Notebook` nasleđuje `CodeLab`, ali ima svoj kernel i ne poziva `CLEAR_VARS`, pa ćelije dele memoriju do RESET‑a. Ćelije čekaju u redu (`queue`) i izvršavaju se jedna po jedna; posle greške ostale se ne pokreću. `Shift+Enter` pokreće ćeliju i prelazi na sledeću.
 
 ### 6.5 `progress.py`
 - Rešeni nivoi se čuvaju pod ključem `solved_v2` (novi raspored od 16 spratova); u browseru je to `pyhotel.solved.v2`.
@@ -282,6 +285,7 @@ Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka s
 | `hotel` | Isto crtanje kao `hotel.py`, ali na `<canvas>` uz `devicePixelRatio` (oštro na retina ekranima); klik → sprat/vrata; konfeti |
 | `getTask`, `showLevels`, `loadQuiz` | Isto kao `get_task`, `LevelsPage`, `QuizPage` |
 | `lab` | Upravlja Web Workerom: RUN, CHECK, STOP, RESET, `input()` |
+| `notebook` | Ćelije sa zajedničkom memorijom (kao `cells.py`), u posebnom Workeru; `keep: true` u poruci čuva `__main__` između ćelija. STOP pravi nov Worker, pa briše promenljive |
 | `sameOutput` | Poređenje ispisa; `LENIENT_NUMBERS` tretira `20` i `20.0` kao isto |
 | `chat` | Gemini preko `fetch` i čitanja *Server‑Sent Events* toka |
 
@@ -292,7 +296,7 @@ Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka s
 4. `input()`: JS ima listu linija iz polja ispod editora; `setStdin` vraća jednu po jednu liniju (kad ponestane → `EOFError`).
 5. Biblioteke: `loadPackagesFromImports(kod)` sam pronađe i učita `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`.
 6. **Grafikoni**: `__grab_figs()` svaku otvorenu matplotlib figuru sačuva kao PNG (base64) i pošalje stranici koja ih prikaže.
-7. **STOP / RESET**: Pyodide se ne može prekinuti iznutra, pa se **ceo Worker ubije (`terminate`) i napravi nov** – zato STOP u browseru briše promenljive (README to navodi).
+7. **STOP / RESET**: Pyodide se ne može prekinuti iznutra, pa se **ceo Worker ubije (`terminate`) i napravi nov**. Svako pokretanje dobija nov, prazan `__main__` modul, pa promenljive iz prošlog ne ostaju.
 
 Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `done`, `fatal`.
 
@@ -309,7 +313,7 @@ Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `d
 | Crtanje hotela | `QPainter` | `<canvas>` 2D |
 | Python | Jupyter kernel (proces) | Pyodide (WASM) u Workeru |
 | Biblioteke | instalirane u venv | učitavaju se po potrebi sa CDN‑a |
-| STOP | prekid, promenljive ostaju | restart radnika, promenljive se brišu |
+| STOP | prekid, kernel ostaje upaljen | restart radnika, Python se učitava ponovo |
 | Grafikoni | prikazuju se kao slike ispod izlaza | prikazuju se kao slike ispod izlaza |
 | Poređenje ispisa | `20` = `20.0` (`same_output`) | `20` = `20.0` (`LENIENT_NUMBERS`) |
 | Progres | `progress.json` | `localStorage` |
@@ -356,7 +360,7 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 ## 11. Pitanja koja komisija može da postavi (i odgovori)
 
 **Zašto Jupyter kernel umesto `exec()`?**
-Kod igrača radi u odvojenom procesu: ne može da sruši igru, može da se prekine (STOP) i restartuje (RESET), a promenljive ostaju između pokretanja kao u Jupyteru.
+Kod igrača radi u odvojenom procesu: ne može da sruši igru, može da se prekine (STOP) i restartuje (RESET), a svako pokretanje kreće bez promenljivih iz prošlog.
 
 **Kako igra zna da je zadatak tačno rešen?**
 Hvata ispis kernela (`stream` poruke), normalizuje ga (`_norm`) i poredi sa očekivanim ispisom. Ne proverava *kako* je rešeno, samo *šta* se ispisuje.
@@ -367,7 +371,7 @@ Jedan izvor istine sprečava neslaganje. `build_web_data.py` pravi `data.js` i i
 **Zašto `QThread` za AI?**
 Mrežni poziv traje; u glavnoj niti bi zamrzao prozor. Worker emituje signale (`chunk`, `failed`), a GUI ih prima u glavnoj niti (Qt to bezbedno prenosi).
 
-**Zašto u browseru STOP briše promenljive?**
+**Zašto STOP u browseru restartuje Python?**
 Pyodide je jednonitni WebAssembly koji se ne može prekinuti spolja; jedini način je gašenje Workera.
 
 **Gde je API ključ i da li je bezbedan?**

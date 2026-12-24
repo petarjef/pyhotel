@@ -67,7 +67,7 @@ Floor 20–26 tasks (pandas, scikit-learn, scipy) and some quizzes depend on the
 *Suggestion:* remove the title or show it only when the question contains `print`.
 
 **F8. Shared kernel across levels.**
-Variables carry over from level to level (the README lists this as a feature). Consequence: a player can "pass" a task that merely prints a variable left over from earlier. Intentional, but worth knowing for the defence.
+Variables carry over from level to level (the README lists this as a feature). Consequence: a player can "pass" a task that merely prints a variable left over from earlier. Intentional at the time of the audit. **Changed later (December 2026):** every run now starts with no leftover variables.
 
 ### Low
 
