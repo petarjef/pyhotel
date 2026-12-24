@@ -165,7 +165,7 @@ Spisak poglavlja knjige (`SECTIONS` u `lectures.py`) je odvojen i koristi se sam
 - Pravi `QApplication`, učitava font **Press Start 2P** (`QFontDatabase`) i postavlja ga kao podrazumevani.
 - `STYLE` je **Qt stylesheet** (sličan CSS‑u) za dugmad tabova.
 - `MainWindow` ima zaglavlje od 3 dugmeta (`QPushButton`, `checkable`) u `QButtonGroup` (isključivi izbor) i `QStackedWidget` ispod. Klik na dugme menja `stack.setCurrentIndex(i)`. Početni tab je **PLAY**.
-- Na Windowsu poziva `SetCurrentProcessExplicitAppUserModelID` da traka zadataka prikaže našu ikonicu umesto Pythonove (u `try/except` jer na drugim sistemima ne postoji).
+- Na Windowsu poziva `SetCurrentProcessExplicitAppUserModelID` da traka zadataka prikaže našu ikonicu umesto Pythonove (u `try/except` jer na drugim sistemima ne postoji). Isti ID, ime i ikonicu `mark_window()` upisuje i na sam prozor, jer dokovi kao Seelen UI čitaju samo odatle.
 - `main()` se poziva samo kad se fajl pokreće direktno (`if __name__ == "__main__":`), pa se `main.py` može bezbedno uvesti (npr. u testu).
 
 ### 6.2 `hotel.py` – izgled hotela

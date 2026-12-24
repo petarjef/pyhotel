@@ -7,11 +7,12 @@ Pokretanje:  python main.py
 
 import sys
 import ctypes
+import uuid
 from pathlib import Path
 from lectures import LecturesPage
 from ai import ChatPage
 from play import PlayPage
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFont, QFontDatabase, QIcon
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QHBoxLayout,
@@ -89,6 +90,55 @@ class MainWindow(QWidget):
 
         outer.addLayout(header)
         outer.addWidget(self.stack, 1)
+
+    def event(self, e):
+        """Qt pravi nov prozor i kad se prvi put otvori pregledac u Lectures, pa ga
+        treba ponovo oznaciti."""
+        if e.type() == QEvent.WinIdChange and self.internalWinId():
+            try:
+                mark_window(self.internalWinId())
+            except Exception:   # nije Windows
+                pass
+        return super().event(e)
+
+
+def mark_window(hwnd):
+    """Upisuje ID, ime i ikonicu igre na sam prozor (Windows).
+
+    Dokovi kao Seelen UI citaju ID samo sa prozora; bez njega prikazuju ikonicu
+    programa koji pokrece igru, a to je pythonw.exe.
+    """
+    class Key(ctypes.Structure):       # PROPERTYKEY
+        _fields_ = [("guid", ctypes.c_byte * 16), ("pid", ctypes.c_uint32)]
+
+    class Value(ctypes.Structure):     # PROPVARIANT sa tekstom
+        _fields_ = [("vt", ctypes.c_ushort), ("pad", ctypes.c_ushort * 3),
+                    ("text", ctypes.c_wchar_p), ("rest", ctypes.c_void_p)]
+
+    def guid(text):
+        return (ctypes.c_byte * 16).from_buffer_copy(uuid.UUID(text).bytes_le)
+
+    def method(index, *types):         # metoda COM objekta po rednom broju
+        table = ctypes.cast(store, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+        return ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, *types)(table[index])
+
+    store = ctypes.c_void_p()
+    get_store = ctypes.windll.shell32.SHGetPropertyStoreForWindow
+    get_store.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    iid = guid("886d8eeb-8cf2-4446-8d02-cdba1dbdcf99")   # IPropertyStore
+    if get_store(int(hwnd), ctypes.byref(iid), ctypes.byref(store)) != 0:
+        return
+    app_model = guid("9f4c2855-9f79-4b39-a8d0-e1d42de1d5f3")   # System.AppUserModel
+    set_value = method(6, ctypes.POINTER(Key), ctypes.POINTER(Value))
+    for pid, text in (
+        (2, f'"{Path(sys.prefix) / "Scripts" / "pythonw.exe"}" "{BASE / "main.py"}"'),  # komanda
+        (3, str(BASE / "assets" / "icon.ico")),                                         # ikonica
+        (4, "Python Hotel"),                                                            # ime
+        (5, APP_ID),                                                                    # ID, uvek poslednji
+    ):
+        set_value(store, Key(app_model, pid), Value(31, (0, 0, 0), text, None))   # 31 = VT_LPWSTR
+    method(7)(store)   # Commit
+    method(2)(store)   # Release
 
 
 def main():

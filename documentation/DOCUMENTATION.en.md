@@ -165,7 +165,7 @@ The list of book chapters (`SECTIONS` in `lectures.py`) is separate and is used 
 - Creates `QApplication`, loads the **Press Start 2P** font (`QFontDatabase`) and sets it as the default.
 - `STYLE` is a **Qt stylesheet** (CSS-like) for the tab buttons.
 - `MainWindow` has a header of 3 buttons (`QPushButton`, `checkable`) in a `QButtonGroup` (exclusive) and a `QStackedWidget` below. A click calls `stack.setCurrentIndex(i)`. The initial tab is **PLAY**.
-- On Windows it calls `SetCurrentProcessExplicitAppUserModelID` so the taskbar shows our icon instead of Python's (in `try/except` since it does not exist elsewhere).
+- On Windows it calls `SetCurrentProcessExplicitAppUserModelID` so the taskbar shows our icon instead of Python's (in `try/except` since it does not exist elsewhere). `mark_window()` writes the same ID, name and icon onto the window itself, because docks such as Seelen UI only read them there.
 - `main()` runs only when the file is executed directly (`if __name__ == "__main__":`), so `main.py` can be imported safely (e.g. in a test).
 
 ### 6.2 `hotel.py` – how the hotel looks
