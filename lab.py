@@ -14,12 +14,14 @@ import queue
 import re
 
 from jupyter_client.manager import start_new_kernel
-from PySide6.QtCore import QTimer, Qt, Signal
-from PySide6.QtGui import QFont, QPixmap, QTextCursor
+from PySide6.QtCore import QRect, QTimer, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QPainter, QPixmap, QTextCursor
 from PySide6.QtWidgets import (
     QApplication, QHBoxLayout, QLabel, QLineEdit,
     QPlainTextEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
+
+from highlight import PythonHighlighter
 
 # Poruka Matplotlib-a "building the font cache" bi inace usla u ispis i CHECK bi odbio tacno resenje.
 # exec_lines se izvrsava pri svakom pokretanju kernela, pa vazi i posle RESET-a.
@@ -44,6 +46,22 @@ QPushButton#lbtn {
 }
 QPushButton#lbtn:hover { background: #ffe066; }
 QPushButton#lbtn:disabled { background: #7d7a5c; color: #3b3b3b; }
+QPushButton#go {
+    background: #6bd16b; color: #101826; border: none; padding: 10px 10px; font-size: 8px;
+}
+QPushButton#go:hover { background: #86e086; }
+QPushButton#go:disabled { background: #4c7a55; color: #1d2f4a; }
+QPushButton#ghost {
+    background: transparent; color: #b9cbe4; border: 2px solid #4a6488;
+    padding: 8px 8px; font-size: 8px;
+}
+QPushButton#ghost:hover { background: #2b4468; }
+QPushButton#ghost:disabled { color: #5d7391; border-color: #2f4566; }
+QLabel#title { color: #ffd43b; font-size: 10px; }
+QLabel#subtitle { color: #b9cbe4; font-size: 8px; }
+QWidget#strip { background: #26405f; }
+/* piksel font necitko crta velika slova sa kvacicom, pa natpisi koriste font koda */
+QLabel#section { color: #ffffff; font: bold 13px Consolas, 'DejaVu Sans Mono', monospace; }
 QPlainTextEdit#code { background: #101826; color: #e8f1ff; border: none; padding: 8px; }
 QPlainTextEdit#out { background: #0a1220; color: #9be28f; border: none; padding: 8px; }
 QScrollArea#imgs { background: #0a1220; border: none; }
@@ -54,11 +72,67 @@ QLineEdit#inp {
 """
 
 
+class Gutter(QWidget):
+    """Traka sa brojevima linija levo od editora; crta je CodeEdit."""
+
+    def __init__(self, editor):
+        super().__init__(editor)
+        self.editor = editor
+
+    def paintEvent(self, _e):
+        self.editor.paint_gutter()
+
+
 class CodeEdit(QPlainTextEdit):
     """Editor koda: Ctrl+Enter pokrece kod, Enter cuva uvlacenje (posle ':' dodaje 4 razmaka),
     Tab ubacuje 4 razmaka.
     """
     run_requested = Signal()
+
+    def __init__(self, line_numbers=False):
+        super().__init__()
+        self.colors = PythonHighlighter(self.document())
+        self.gutter = Gutter(self) if line_numbers else None
+        if self.gutter:
+            self.blockCountChanged.connect(self._fit_gutter)
+            self.updateRequest.connect(self._scroll_gutter)
+            self._fit_gutter()
+
+    def _fit_gutter(self):
+        """Sirina trake sa brojevima prati broj cifara."""
+        digits = max(2, len(str(self.blockCount())))
+        w = digits * self.fontMetrics().horizontalAdvance("9") + 16
+        self.setViewportMargins(w, 0, 0, 0)
+        r = self.contentsRect()
+        self.gutter.setGeometry(QRect(r.left(), r.top(), w, r.height()))
+
+    def _scroll_gutter(self, _rect, _dy):
+        self.gutter.update()
+
+    def setFont(self, font):
+        super().setFont(font)
+        if self.gutter:
+            self._fit_gutter()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        if self.gutter:
+            self._fit_gutter()
+
+    def paint_gutter(self):
+        """Ispisuje broj pored prvog reda svake linije koda (prelomljena linija ima jedan broj)."""
+        p = QPainter(self.gutter)
+        p.setPen(QColor("#6f84a3"))
+        p.setFont(self.font())
+        block = self.firstVisibleBlock()
+        shift = self.viewport().y() + self.contentOffset().y() - self.gutter.y()
+        while block.isValid():
+            top = self.blockBoundingGeometry(block).top() + shift
+            if top > self.gutter.height():
+                break
+            p.drawText(QRect(0, round(top), self.gutter.width() - 8, self.fontMetrics().height()),
+                       Qt.AlignRight, str(block.blockNumber() + 1))
+            block = block.next()
 
     def keyPressEvent(self, e):
         """Obrada tastera; sve ostalo prepusta QPlainTextEdit-u."""
@@ -107,12 +181,20 @@ class CodeLab(QWidget):
         self.bar = bar
         self.b_back = self._btn("< BACK")
         self.b_run = self._btn("RUN")
-        self.b_stop = self._btn("STOP")
-        self.b_reset = self._btn("RESET")
+        self.b_stop = self._btn("STOP", "ghost")
+        self.b_reset = self._btn("RESET", "ghost")
+        self.title = QLabel("")
+        self.title.setObjectName("title")
+        self.subtitle = QLabel("")
+        self.subtitle.setObjectName("subtitle")
+        names = QVBoxLayout()
+        names.setContentsMargins(6, 0, 0, 0)
+        names.setSpacing(5)
+        names.addWidget(self.title)
+        names.addWidget(self.subtitle)
         bar.addWidget(self.b_back)
+        bar.addLayout(names)
         bar.addStretch(1)
-        for b in (self.b_run, self.b_stop, self.b_reset):
-            bar.addWidget(b)
         lay.addLayout(bar)
 
         self.task = QLabel("")
@@ -126,13 +208,22 @@ class CodeLab(QWidget):
         self.task_box.setWidget(self.task)
         lay.addWidget(self.task_box)
 
-        self.code = CodeEdit()
+        self.code_strip, self.code_bar, _ = self._strip("KOD")
+        for b in (self.b_reset, self.b_stop, self.b_run):
+            self.code_bar.addWidget(b)
+        lay.addWidget(self.code_strip)
+
+        self.code = CodeEdit(line_numbers=True)
         self.code.setObjectName("code")
         self.code.setFont(mono)
         self.code.setTabStopDistance(32)
         lay.addWidget(self.code, 3)
 
+        self.out_strip, _, self.out_name = self._strip("ISPIS")
+        lay.addWidget(self.out_strip)
+
         self.out = QPlainTextEdit()
+        self.out.setPlaceholderText("Nema ispisa.")
         self.out.setObjectName("out")
         self.out.setReadOnly(True)
         self.out.setFont(mono)
@@ -196,16 +287,33 @@ class CodeLab(QWidget):
         self.img_lay.addWidget(label)
         self.imgs.show()
 
-    def _btn(self, text):
-        """Pravi zuto dugme istog izgleda kao ostala."""
+    def _strip(self, name):
+        """Traka sa nazivom dela ekrana; vraca (traka, njen layout, natpis)."""
+        w = QWidget()
+        w.setObjectName("strip")
+        w.setAttribute(Qt.WA_StyledBackground, True)
+        row = QHBoxLayout(w)
+        row.setContentsMargins(10, 6, 8, 6)
+        row.setSpacing(6)
+        label = QLabel(name)
+        label.setObjectName("section")
+        row.addWidget(label)
+        row.addStretch(1)
+        return w, row, label
+
+    def _btn(self, text, kind="lbtn"):
+        """Pravi dugme: lbtn = zuto, go = zeleno (glavno), ghost = samo okvir (sporedno)."""
         b = QPushButton(text)
-        b.setObjectName("lbtn")
+        b.setObjectName(kind)
         b.setCursor(Qt.PointingHandCursor)
         return b
 
     # ---------- javni deo ----------
-    def start(self, task_text, starter=""):
-        """Postavlja tekst zadatka i pocetni kod; prvi put pokazuje 'Starting Python...'."""
+    def start(self, title, subtitle, task_text, starter=""):
+        """Postavlja naslov, tekst zadatka i pocetni kod; prvi put pokazuje 'Starting Python...'."""
+        self.title.setText(title)
+        self.subtitle.setText(subtitle)
+        self.subtitle.setVisible(bool(subtitle))
         # tekst zadatka moze da sadrzi < i >, zato escape
         body = html.escape(task_text).replace("\n", "<br>")
         self.task.setText(f'<div style="line-height: 130%;">{body}</div>')

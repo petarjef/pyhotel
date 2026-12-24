@@ -44,6 +44,13 @@ main { flex: 1; min-height: 0; position: relative; }
 }
 .ybtn:hover:not(:disabled) { background: #ffe066; }
 .ybtn:disabled { background: #7d7a5c; color: #3b3b3b; cursor: default; }
+.ybtn.go { background: var(--green); }
+.ybtn.go:hover:not(:disabled) { background: #86e086; }
+.ybtn.go:disabled { background: #4c7a55; color: var(--navy); }
+.ybtn.ghost { background: transparent; color: #b9cbe4; box-shadow: inset 0 0 0 2px #4a6488; }
+.ybtn.ghost:hover:not(:disabled) { background: #2b4468; }
+.ybtn.ghost:disabled { color: #5d7391; box-shadow: inset 0 0 0 2px #2f4566; }
+.ybtn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 h2 { font-size: 11px; line-height: 1.6; margin: 14px 0; font-weight: normal; }
 h2.big { font-size: 16px; }
 .head { padding-top: 8px; }
@@ -124,16 +131,56 @@ h2.big { font-size: 16px; }
   font-family: Consolas, "Courier New", monospace; font-size: 13px;
   border-bottom: 4px solid var(--dark); white-space: pre-wrap; max-height: 36%; overflow: auto;
 }
-#labCode, #labStdinBox, #labOut, .cell textarea, .cell .out {
+.editor > *, #labStdinBox, #labOut, #labWant, .cell .stdin, .cell .out {
   font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.45; margin: 0;
   border: 0; padding: 8px; resize: none; width: 100%; tab-size: 4;
 }
-#labCode { flex: 3; min-height: 80px; background: #101826; color: #e8f1ff; outline: none; }
+.names { flex: 1; min-width: 0; padding-left: 6px; }
+#labTitle { color: var(--yellow); font-size: 10px; }
+#labSub { color: #b9cbe4; font-size: 8px; margin-top: 6px; }
+#labSub:empty { display: none; }
+.gap { flex: 1; }
+.strip {
+  display: flex; gap: 6px; align-items: center; flex: none; min-height: 28px;
+  padding: 6px 8px 6px 10px; background: #26405f; font-size: 9px;
+}
+/* piksel font necitko crta velika slova sa kvacicom, pa natpisi koriste font koda */
+.strip > span:first-child { flex: 1; font: bold 13px Consolas, "Courier New", monospace; }
+
+/* editor: pre u boji i providan textarea su u istoj celiji mreze, pa se uvek poklapaju */
+.editor { display: grid; grid-template-rows: minmax(max-content, auto); background: #101826; overflow: auto; }
+.editor > * {
+  grid-area: 1 / 1; min-width: 0; background: transparent;
+  white-space: pre-wrap; overflow-wrap: break-word; word-break: normal; letter-spacing: 0;
+}
+.editor > pre { color: #e8f1ff; pointer-events: none; }
+.editor > textarea { position: relative; z-index: 1; height: 100%; overflow: hidden; color: transparent; caret-color: #fff; outline: none; }
+.editor > textarea::selection { background: rgba(124, 199, 255, .35); color: transparent; }
+#v-lab { overflow-y: auto; }
+.editor.numbered { flex: 3 0 130px; background: linear-gradient(90deg, #0c1320 36px, #101826 36px); }
+.editor.numbered > * { padding-left: 44px; }
+.editor.numbered > pre { counter-reset: line; }
+.editor.numbered .ln { position: relative; counter-increment: line; }
+.editor.numbered .ln::before {
+  content: counter(line); position: absolute; left: -44px; width: 28px; text-align: right; color: #6f84a3;
+}
+.kw { color: var(--yellow); } .str { color: #9be28f; } .num { color: #ffab7a; } .com { color: #8296b3; } .fn { color: #7cc7ff; }
+
+#labResult { flex: none; display: flex; align-items: center; min-height: 44px; padding: 6px 8px 6px 10px; color: var(--ink); font-size: 10px; }
+#labResult.good { background: var(--green); }
+#labResult.bad { background: var(--red); }
+#labVerdict { flex: 1; font: bold 16px Consolas, "Courier New", monospace; }
+#labWantBox { flex: 1; min-height: 70px; display: flex; flex-direction: column; }
+#labWant { flex: 1; min-height: 0; background: #0a1220; color: var(--yellow); overflow: auto; white-space: pre-wrap; word-break: break-word; }
+#labOut:empty::before { content: "Nema ispisa."; color: #6f84a3; }
 #labStdinBox { flex: none; height: 54px; background: #172338; color: #ffd43b; outline: none; }
-#labStatus, #nbStatus { flex: none; background: var(--navy); color: #9fb6d6; font-size: 8px; padding: 4px 8px; min-height: 18px; }
+#labStatus { color: #b9cbe4; font-size: 8px; text-align: right; }
+#nbStatus { flex: none; background: var(--navy); color: #9fb6d6; font-size: 8px; padding: 4px 8px; min-height: 18px; }
 #labOut { flex: 2; min-height: 60px; background: #0a1220; color: #9be28f; overflow: auto; white-space: pre-wrap; word-break: break-word; }
-#labImgs { flex: none; max-height: 40%; overflow: auto; background: #0a1220; }
+#labImgs { flex: none; max-height: 32%; overflow: auto; background: #0a1220; }
 #labImgs img, .cell img { display: block; max-width: 100%; background: #fff; margin: 6px 0; }
+
+.editor, #labOut, #labWant, #labImgs, #nbCells { color-scheme: dark; }
 
 /* notebook */
 #nbCells { background: var(--navy); padding: 8px; }
@@ -141,9 +188,8 @@ h2.big { font-size: 16px; }
 .cell:focus-within { border-color: var(--yellow); }
 .cellbar { display: flex; gap: 6px; padding: 6px; align-items: center; }
 .cellbar .count { flex: 1; color: var(--yellow); font-size: 9px; }
-.cell textarea { display: block; overflow: hidden; outline: none; }
-.cell .code { background: #101826; color: #e8f1ff; }
-.cell .stdin { background: #172338; color: #ffd43b; }
+.cell .editor { min-height: 57px; }
+.cell .stdin { display: block; outline: none; background: #172338; color: #ffd43b; }
 .cell .out { color: #9be28f; max-height: 290px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 .cell .out:empty { display: none; }
 

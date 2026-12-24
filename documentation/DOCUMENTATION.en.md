@@ -55,6 +55,7 @@ pyhotel/
 ├── hotel.py            ← hotel drawing (QPainter), floor clicks
 ├── lab.py              ← Code Lab: editor + Jupyter kernel
 ├── cells.py            ← Notebook: cells with shared memory
+├── highlight.py        ← Python syntax colours for the editors
 ├── tasks.py            ← ALL data: floors, 66 quiz questions, 126 tasks (+ solutions)
 ├── progress.py         ← saves solved levels in progress.json
 ├── ai.py               ← chat with the Gemini tutor + ACCOUNT page
@@ -219,7 +220,7 @@ Classes:
 - `Enter` keeps the previous line's indentation and adds 4 spaces after a `:`.
 - `Tab` inserts 4 spaces.
 
-**`CodeLab(QWidget)`** – top: BACK/RUN/STOP/RESET buttons; below, the task text (scrolls when taller than 240 px), the editor (stretch 3), the output (stretch 2) and a hidden field for `input()`.
+**`CodeLab(QWidget)`** – top: BACK and the title, then a KOD strip with RESET/STOP/RUN above the editor and an ISPIS strip above the output (`TaskLab` adds a green CHECK and a green or red result bar, with the expected output under the player's when it is wrong); in order: the task text (scrolls when taller than 240 px), the editor (stretch 3), the output (stretch 2) and a hidden field for `input()`.
 
 **How execution works** (Jupyter protocol):
 1. `ensure_kernel()` → `start_new_kernel("python3")` starts a **separate process** with a Python kernel and returns `km` (KernelManager – controls the process) and `kc` (KernelClient – sends and receives messages). The kernel starts **lazily**, on first use, and stays alive.
@@ -286,6 +287,7 @@ Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries c
 | `getTask`, `showLevels`, `loadQuiz` | Same as `get_task`, `LevelsPage`, `QuizPage` |
 | `lab` | Manages the Web Worker: RUN, CHECK, STOP, RESET, `input()` |
 | `notebook` | Cells with shared memory (like `cells.py`), in a separate Worker; `keep: true` in the message keeps `__main__` between cells. STOP creates a new Worker, so it clears the variables |
+| `highlight`, `codeEditor` | Python colours (same rules as `highlight.py`) and the editor: the same text in colour sits under a transparent `<textarea>` |
 | `sameOutput` | Output comparison; `LENIENT_NUMBERS` treats `20` and `20.0` as equal |
 | `chat` | Gemini via `fetch` and reading a *Server-Sent Events* stream |
 

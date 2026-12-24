@@ -78,29 +78,41 @@
       <div id="v-lab" class="view lab" hidden>
         <div class="bar">
           <button class="ybtn" id="labBack">&lt; BACK</button>
+          <div class="names"><div id="labTitle"></div><div id="labSub"></div></div>
           <button class="ybtn" id="labBook">NOTEBOOK</button>
-          <button class="ybtn" id="labRun">RUN</button>
-          <button class="ybtn" id="labStop" disabled>STOP</button>
-          <button class="ybtn" id="labReset">RESET</button>
-          <button class="ybtn" id="labCheck">CHECK</button>
-          <button class="ybtn" id="labNext" hidden>NEXT &gt;</button>
         </div>
         <div id="labTask"></div>
-        <textarea id="labCode" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+        <div class="strip">
+          <span>KOD</span>
+          <button class="ybtn ghost" id="labReset">RESET</button>
+          <button class="ybtn ghost" id="labStop" disabled>STOP</button>
+          <button class="ybtn" id="labRun">RUN</button>
+          <button class="ybtn go" id="labCheck">CHECK</button>
+        </div>
+        <textarea id="labCode" aria-label="Kod" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
         
         <textarea id="labStdinBox" spellcheck="false" hidden placeholder="Ulaz za input(): svaka linija je jedan odgovor"></textarea>
-        <div id="labStatus"></div>
+        <div id="labResult" role="status" hidden>
+          <span id="labVerdict"></span>
+          <button class="ybtn" id="labNext" hidden>NEXT &gt;</button>
+        </div>
+        <div class="strip"><span id="labOutName">ISPIS</span><span id="labStatus"></span></div>
         <pre id="labOut"></pre>
+        <div id="labWantBox" hidden>
+          <div class="strip"><span>TRAŽENI ISPIS</span></div>
+          <pre id="labWant"></pre>
+        </div>
         <div id="labImgs"></div>
       </div>
 
       <div id="v-notebook" class="view" hidden>
         <div class="bar">
           <button class="ybtn" id="nbBack">&lt; BACK</button>
+          <span class="gap"></span>
+          <button class="ybtn ghost" id="nbReset">RESET</button>
+          <button class="ybtn ghost" id="nbStop" disabled>STOP</button>
           <button class="ybtn" id="nbAdd">+ CELL</button>
           <button class="ybtn" id="nbAll">RUN ALL</button>
-          <button class="ybtn" id="nbStop" disabled>STOP</button>
-          <button class="ybtn" id="nbReset">RESET</button>
         </div>
         <div id="nbTask"></div>
         <div id="nbStatus"></div>

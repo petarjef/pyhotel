@@ -53,12 +53,12 @@ class Cell(QFrame):
         self.count = QLabel("[ ]")
         self.count.setObjectName("count")
         self.b_run = nb._btn("RUN")
-        self.b_up = nb._btn("UP")
-        self.b_down = nb._btn("DOWN")
-        self.b_del = nb._btn("DELETE")
+        self.b_up = nb._btn("UP", "ghost")
+        self.b_down = nb._btn("DOWN", "ghost")
+        self.b_del = nb._btn("DELETE", "ghost")
         head.addWidget(self.count)
         head.addStretch(1)
-        for b in (self.b_run, self.b_up, self.b_down, self.b_del):
+        for b in (self.b_up, self.b_down, self.b_del, self.b_run):
             head.addWidget(b)
         lay.addLayout(head)
 
@@ -107,13 +107,15 @@ class Notebook(CodeLab):
         self.active = None   # celija koja se izvrsava ili je poslednja izvrsena
         self.n = 0
         self._own = (self.out, self.imgs, self.img_lay)
-        for w in (self.b_run, self.code, self.out):
+        for w in (self.b_run, self.code, self.out, self.code_strip, self.out_strip, self.title, self.subtitle):
             w.hide()
 
         self.b_add = self._btn("+ CELL")
         self.b_all = self._btn("RUN ALL")
-        self.bar.insertWidget(2, self.b_add)
-        self.bar.insertWidget(3, self.b_all)
+        for b in (self.b_stop, self.b_reset):
+            self.code_bar.removeWidget(b)
+        for b in (self.b_reset, self.b_stop, self.b_add, self.b_all):
+            self.bar.addWidget(b)
         self.b_add.clicked.connect(lambda: self.add_cell().code.setFocus())
         self.b_all.clicked.connect(lambda: self.enqueue(self.cells))
 

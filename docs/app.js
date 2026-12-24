@@ -276,7 +276,7 @@ function openFloor(n) {
 
 function showLevels() {
   const n = cur.floor, done = progress.doneCount(n);
-  $("levelsTitle").textContent = `Floor ${n}: ${LESSONS[n - 1]}`;
+  $("levelsTitle").textContent = `Sprat ${n}: ${LESSONS[n - 1]}`;
   const grid = $("levelsGrid");
   grid.innerHTML = "";
   if (!CODE[n]) { grid.innerHTML = '<p class="note">Zadaci za ovaj sprat stizu uskoro.</p>'; }
@@ -295,8 +295,8 @@ function openLevel(f, l) {
   cur = { floor: f, level: l, from: "levels" };
   const t = getTask(f, l);
   if (!t) return showLevels();
-  const title = `Floor ${f} - Level ${l}`;
-  if (t.type === "quiz") loadQuiz(title, t); else loadTask(`${title}  (${LESSONS[f - 1]})\n${t.text}`, t);
+  const title = `Sprat ${f} - Nivo ${l}`;
+  if (t.type === "quiz") loadQuiz(title, t); else loadTask(title, LESSONS[f - 1], t);
 }
 
 // Ukucan odgovor: visak razmaka i vrsta navodnika nisu bitni (isto kao norm_answer u play.py)
@@ -311,7 +311,7 @@ function loadQuiz(title, t) {
   const box = $("quizOpts"), inp = $("quizInput"), check = $("quizCheck"), msg = $("quizMsg");
   $("quizTitle").textContent = title;
   $("quizQuestion").textContent = t.question;
-  $("quizCode").textContent = t.code; $("quizCode").hidden = !t.code;
+  $("quizCode").innerHTML = highlight(t.code); $("quizCode").hidden = !t.code;
   msg.textContent = ""; $("quizNext").hidden = true;
   inp.hidden = !typed; inp.value = ""; inp.readOnly = false;
   check.hidden = !(typed || multi);
@@ -371,8 +371,43 @@ function sameOutput(got, expected) {
   return LENIENT_NUMBERS && canonNums(a) === canonNums(b);
 }
 
-// Tasteri u editoru koda (Code Lab i notebook): Ctrl+Enter pokrece, Tab i Enter cuvaju uvlacenje
-function editorKeys(code, onRun) {
+// Boje za Python kod; ista pravila i boje su u highlight.py
+const PY_KEYWORDS = new Set(("False None True and as assert async await break class continue def del elif else except " +
+  "finally for from global if import in is lambda nonlocal not or pass raise return try while with yield").split(" "));
+const PY_BUILTINS = new Set(("abs all any bool dict enumerate filter float format input int isinstance len list map max min " +
+  "open print range reversed round set sorted str sum super tuple type zip").split(" "));
+const PY_TOKEN = /(#[^\n]*)|([rbfu]{0,2}(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|((?<![\p{L}\p{N}_])\d[\w.]*)|([\p{L}_][\p{L}\p{N}_]*)/giu;
+
+// Svaka linija je poseban <div class="ln">, pa CSS dodaje brojeve i kad se linija prelomi
+function highlight(src) {
+  let html = "", pos = 0, prev = "";
+  const add = (text, cls) => {
+    html += text.split("\n").map((t) => (cls && t ? `<span class="${cls}">${esc(t)}</span>` : esc(t))).join("\n");
+  };
+  for (const m of src.matchAll(PY_TOKEN)) {
+    add(src.slice(pos, m.index));
+    pos = m.index + m[0].length;
+    let cls = m[1] ? "com" : m[2] ? "str" : m[3] ? "num" : "";
+    if (m[4]) {
+      cls = PY_KEYWORDS.has(m[4]) ? "kw" : PY_BUILTINS.has(m[4]) || prev === "def" || prev === "class" ? "fn" : "";
+      prev = m[4];
+    }
+    add(m[0], cls);
+  }
+  add(src.slice(pos));
+  return html.split("\n").map((l) => `<div class="ln">${l || "<br>"}</div>`).join("");
+}
+
+// Editor koda (Code Lab i notebook): ispod providnog textarea stoji isti tekst u boji.
+// Ctrl+Enter pokrece, Tab i Enter cuvaju uvlacenje. Vraca funkciju koja postavlja kod.
+function codeEditor(code, onRun, cls) {
+  const wrap = document.createElement("div"), pre = document.createElement("pre");
+  wrap.className = "editor " + cls;
+  pre.setAttribute("aria-hidden", "true");
+  code.replaceWith(wrap);
+  wrap.append(pre, code);
+  const paint = () => { pre.innerHTML = highlight(code.value); };
+  code.addEventListener("input", paint);
   code.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); onRun(); return; }
     if (e.key === "Tab") { e.preventDefault(); document.execCommand("insertText", false, "    "); return; }
@@ -385,11 +420,14 @@ function editorKeys(code, onRun) {
       document.execCommand("insertText", false, "\n" + indent);
     }
   });
+  paint();
+  return (text) => { code.value = text; paint(); wrap.scrollTop = 0; };
 }
 
 const lab = (() => {
   let worker = null, running = false, checking = false, captured = "", expected = null, workerReady = false;
   const code = $("labCode"), out = $("labOut"), status = $("labStatus"), stdin = $("labStdinBox");
+  const setCode = codeEditor(code, () => run(false), "numbered");
 
   function newWorker() {
     if (worker) worker.terminate();
@@ -414,8 +452,22 @@ const lab = (() => {
     if (!on) status.textContent = workerReady ? "Python je spreman." : "";
   }
 
+  // true = zelena traka, false = crvena i trazeni ispis ispod igracevog, null = nista
+  function showResult(ok) {
+    const box = $("labResult");
+    box.hidden = ok === null;
+    box.className = ok ? "good" : "bad";
+    $("labVerdict").textContent = ok ? "TAČNO!" : "JOŠ NE. Uporedi ispise.";
+    $("labWantBox").hidden = ok !== false;
+    $("labWant").textContent = ok === false ? expected : "";
+    $("labOutName").textContent = ok === false ? "TVOJ ISPIS" : "ISPIS";
+  }
+  // nov ispis vise ne odgovara staroj crvenoj traci; zelena ostaje, zbog NEXT-a
+  function clearWrong() { if (!$("labWantBox").hidden) showResult(null); }
+
   function run(isCheck) {
     if (running) return;
+    clearWrong();
     if (!worker) newWorker();
     out.textContent = ""; $("labImgs").innerHTML = "";
     checking = isCheck; captured = "";
@@ -429,21 +481,22 @@ const lab = (() => {
     checking = false; setRunning(false);
     if (!wasChecking || expected === null) return;
     if (sameOutput(captured, expected)) {
-      out.textContent += "\n>>> TAČNO!";
       $("labNext").hidden = false;
+      showResult(true);
       progress.mark(cur.floor, cur.level);
     } else {
-      out.textContent += "\n>>> JOŠ NE. Traženi output:\n" + expected;
+      showResult(false);
     }
   }
 
   function stop() { if (!running) return; newWorker(); setRunning(false); checking = false; out.textContent += "\n[zaustavljeno]"; }
-  function reset() { newWorker(); setRunning(false); checking = false; out.textContent = "Python restarted."; $("labImgs").innerHTML = ""; }
+  function reset() { clearWrong(); newWorker(); setRunning(false); checking = false; out.textContent = "Python restarted."; $("labImgs").innerHTML = ""; }
 
-  function start(taskText, starter, exp, free) {
-    expected = exp; checking = false;
+  function start(title, sub, taskText, starter, exp, free) {
+    expected = exp; checking = false; showResult(null);
+    $("labTitle").textContent = title; $("labSub").textContent = sub;
     $("labTask").textContent = taskText;
-    code.value = starter; out.textContent = ""; $("labImgs").innerHTML = "";
+    setCode(starter); out.textContent = ""; $("labImgs").innerHTML = "";
     $("labCheck").hidden = free; $("labBook").hidden = !free; $("labNext").hidden = true;
     stdin.value = ""; syncStdin();
     showView("play", "v-lab");
@@ -460,14 +513,13 @@ const lab = (() => {
   $("labNext").onclick = next;
   $("labBack").onclick = () => { if (cur.from === "levels") showLevels(); else { showView("play", "v-hotel"); hotel.draw(); } };
   code.addEventListener("input", syncStdin);
-  editorKeys(code, () => run(false));
   return { start };
 })();
 
-function loadTask(text, t) { cur.from = "levels"; lab.start(text, t.starter, t.expected, false); }
+function loadTask(title, sub, t) { cur.from = "levels"; lab.start(title, sub, t.text, t.starter, t.expected, false); }
 function openFreeLab() {
   cur.from = "hotel";
-  lab.start("CODE LAB: pisi Python i pritisni RUN (ili Ctrl+Enter).", "", null, true);
+  lab.start("CODE LAB", "", "Piši Python i pritisni RUN (ili Ctrl+Enter).", "", null, true);
 }
 
 /* ---------------- Notebook ---------------- */
@@ -524,19 +576,18 @@ const notebook = (() => {
     const el = document.createElement("div");
     el.className = "cell";
     el.innerHTML = `<div class="cellbar"><span class="count">[ ]</span>
-      <button class="ybtn">RUN</button><button class="ybtn">UP</button><button class="ybtn">DOWN</button><button class="ybtn">DELETE</button></div>
+      <button class="ybtn ghost">UP</button><button class="ybtn ghost">DOWN</button><button class="ybtn ghost">DELETE</button><button class="ybtn">RUN</button></div>
       <textarea class="code" rows="2" aria-label="Kod" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
       <textarea class="stdin" rows="2" hidden spellcheck="false" placeholder="Ulaz za input(): svaka linija je jedan odgovor"></textarea>
       <pre class="out"></pre><div class="imgs"></div>`;
     const q = (s) => el.querySelector(s);
     const c = { el, count: q(".count"), code: q(".code"), stdin: q(".stdin"), out: q(".out"), imgs: q(".imgs") };
-    const [run, up, down, del] = el.querySelectorAll("button");
+    const [up, down, del, run] = el.querySelectorAll("button");
     run.onclick = () => enqueue([c]);
     up.onclick = () => move(c, -1);
     down.onclick = () => move(c, 1);
     del.onclick = () => remove(c);
     c.code.addEventListener("input", () => {
-      c.code.style.height = "auto"; c.code.style.height = c.code.scrollHeight + "px";
       c.stdin.hidden = !/\binput\s*\(/.test(c.code.value);
     });
     c.code.addEventListener("keydown", (e) => {
@@ -546,7 +597,7 @@ const notebook = (() => {
       const nxt = cells[cells.indexOf(c) + 1] || addCell();
       nxt.code.focus(); nxt.el.scrollIntoView({ block: "nearest" });
     });
-    editorKeys(c.code, () => enqueue([c]));
+    codeEditor(c.code, () => enqueue([c]), "");
     cells.push(c); box.appendChild(el);
     return c;
   }

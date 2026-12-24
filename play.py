@@ -19,8 +19,16 @@ import hotel
 import progress
 import tasks
 from cells import Notebook
+from highlight import PythonHighlighter
 from hotel import HotelPage
 from lab import CodeLab
+
+RESULT_STYLE = """
+QWidget#good { background: #6bd16b; }
+QWidget#bad { background: #e86a6a; }
+QLabel#verdict { color: #101826; font: bold 16px Consolas, 'DejaVu Sans Mono', monospace; }
+QPlainTextEdit#want { background: #0a1220; color: #ffd43b; border: none; padding: 8px; }
+"""
 
 LEVELS_STYLE = """
 QWidget#levels { background: #4672a8; }
@@ -97,7 +105,7 @@ class LevelsPage(QWidget):
         ili locked (onemogucen), pa se nivoi resavaju redom.
         """
         i = n - 1
-        self.title.setText(f"Floor {n}: {hotel.LESSONS[i]}")
+        self.title.setText(f"Sprat {n}: {hotel.LESSONS[i]}")
         locked = hotel.floor_state(i) == "locked"
         done = progress.done_count(n)
 
@@ -185,6 +193,7 @@ class QuizPage(QWidget):
 
         self.code = QPlainTextEdit()
         self.code.setObjectName("qcode")
+        self.colors = PythonHighlighter(self.code.document())
         self.code.setReadOnly(True)
         self.code.setFont(self.mono)
         lay.addWidget(self.code)
@@ -344,31 +353,70 @@ class TaskLab(CodeLab):
     open_notebook = Signal()
 
     def __init__(self):
-        """Dodaje dugmad NOTEBOOK (samo u slobodnom labu), CHECK i NEXT u traku iznad editora. layout().itemAt(0) je
-        horizontalni layout sa dugmadima koji pravi CodeLab.
-        """
+        """Dodaje NOTEBOOK (samo u slobodnom labu), CHECK, traku sa rezultatom i NEXT, i trazeni ispis."""
         super().__init__()
+        self.setStyleSheet(self.styleSheet() + RESULT_STYLE)
         self.expected = None
         self.checking = False
         self.captured = ""
         self.b_book = self._btn("NOTEBOOK")
-        self.bar.insertWidget(1, self.b_book)
+        self.bar.addWidget(self.b_book)
         self.b_book.clicked.connect(self.open_notebook)
-        self.b_check = self._btn("CHECK")
-        self.layout().itemAt(0).layout().addWidget(self.b_check)
+        self.b_check = self._btn("CHECK", "go")
+        self.code_bar.addWidget(self.b_check)
         self.b_check.clicked.connect(self.check)
         self.b_next = self._btn("NEXT >")
+        self.result, row, self.verdict = self._strip("")
+        self.verdict.setObjectName("verdict")
+        self.result.setMinimumHeight(44)
+        row.addWidget(self.b_next)
+        self.want_strip, _, _ = self._strip("TRAŽENI ISPIS")
+        self.want = QPlainTextEdit()
+        self.want.setObjectName("want")
+        self.want.setReadOnly(True)
+        self.want.setFont(self.out.font())
+        lay = self.layout()
+        lay.insertWidget(lay.indexOf(self.out_strip), self.result)
+        at = lay.indexOf(self.out) + 1
+        lay.insertWidget(at, self.want_strip)
+        lay.insertWidget(at + 1, self.want, 1)
         self.b_next.hide()
-        self.layout().itemAt(0).layout().addWidget(self.b_next)
+        self._show_result(None)
         self.b_next.clicked.connect(self.next_clicked)
 
-    def load_task(self, text, starter, expected):
+    def _show_result(self, ok):
+        """True = zelena traka, False = crvena i trazeni ispis ispod igracevog, None = nista."""
+        self.result.setVisible(ok is not None)
+        self.want_strip.setVisible(ok is False)
+        self.want.setVisible(ok is False)
+        self.out_name.setText("TVOJ ISPIS" if ok is False else "ISPIS")
+        if ok is None:
+            return
+        self.verdict.setText("TAČNO!" if ok else "JOŠ NE. Uporedi ispise.")
+        self.want.setPlainText(self.expected)
+        self.result.setObjectName("good" if ok else "bad")
+        self.result.style().unpolish(self.result)   # boja zavisi od imena, pa stil mora ponovo
+        self.result.style().polish(self.result)
+
+    def run(self):
+        """Nov ispis vise ne odgovara staroj crvenoj traci; zelena ostaje, zbog NEXT-a."""
+        if not self.running and self.want.isVisibleTo(self):
+            self._show_result(None)
+        super().run()
+
+    def reset(self):
+        super().reset()
+        if self.want.isVisibleTo(self):
+            self._show_result(None)
+
+    def load_task(self, title, subtitle, text, starter, expected):
         """Otvara zadatak: postavlja ocekivani ispis i pocetni kod."""
         self.expected = expected
         self.b_book.hide()
         self.b_check.show()
         self.b_next.hide()
-        self.start(text, starter)
+        self._show_result(None)
+        self.start(title, subtitle, text, starter)
 
     def load_free(self):
         """Otvara slobodan Code Lab (bez provere, CHECK je sakriven)."""
@@ -376,7 +424,8 @@ class TaskLab(CodeLab):
         self.b_book.show()
         self.b_check.hide()
         self.b_next.hide()
-        self.start("CODE LAB: pisi Python i pritisni RUN (ili Ctrl+Enter).", "")
+        self._show_result(None)
+        self.start("CODE LAB", "", "Piši Python i pritisni RUN (ili Ctrl+Enter).")
 
     def check(self):
         """Pokrece kod i usput hvata ispis (captured). Poredjenje sa ocekivanim se radi tek
@@ -407,11 +456,11 @@ class TaskLab(CodeLab):
         if not on and getattr(self, "checking", False):
             self.checking = False
             if same_output(self.captured, self.expected):
-                self.out.appendPlainText("\n>>> TAČNO!")
                 self.b_next.show()
+                self._show_result(True)
                 self.solved.emit()
             else:
-                self.out.appendPlainText("\n>>> JOŠ NE. Traženi output:\n" + self.expected)
+                self._show_result(False)
 
 
 class PlayPage(QStackedWidget):
@@ -477,14 +526,13 @@ class PlayPage(QStackedWidget):
         """Otvara kviz ili zadatak sa kodom, zavisno od tipa koji vraca tasks.get_task."""
         self.floor, self.level = floor, level
         t = tasks.get_task(floor, level)
-        title = f"Floor {floor} - Level {level}"
+        title = f"Sprat {floor} - Nivo {level}"
         if t["type"] == "quiz":
             self.quiz.load(title, t)
             self.setCurrentIndex(2)
         else:
             self.lab_from = 1
-            text = f"{title}  ({hotel.LESSONS[floor - 1]})\n{t['text']}"
-            self.lab.load_task(text, t["starter"], t["expected"])
+            self.lab.load_task(title, hotel.LESSONS[floor - 1], t["text"], t["starter"], t["expected"])
             self.setCurrentIndex(3)
 
     def _solved(self):

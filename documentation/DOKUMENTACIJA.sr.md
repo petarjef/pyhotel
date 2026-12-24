@@ -55,6 +55,7 @@ pyhotel/
 ├── hotel.py            ← crtanje hotela (QPainter), klikovi na spratove
 ├── lab.py              ← Code Lab: editor + Jupyter kernel
 ├── cells.py            ← Notebook: ćelije sa zajedničkom memorijom
+├── highlight.py        ← boje za Python kod u editorima
 ├── tasks.py            ← SVI podaci: spratovi, 66 kviz pitanja, 126 zadataka (+ rešenja)
 ├── progress.py         ← čuvanje rešenih nivoa u progress.json
 ├── ai.py               ← čet sa Gemini AI tutorom + stranica ACCOUNT
@@ -219,7 +220,7 @@ Klase:
 - `Enter` zadržava uvlačenje prethodne linije, a posle `:` dodaje još 4 razmaka.
 - `Tab` ubacuje 4 razmaka.
 
-**`CodeLab(QWidget)`** – vrh: dugmad BACK/RUN/STOP/RESET; ispod tekst zadatka (skroluje se ako je duži od 240 px), editor (razmera 3), izlaz (razmera 2) i skriveno polje za `input()`.
+**`CodeLab(QWidget)`** – vrh: BACK i naslov; ispod tekst zadatka (skroluje se ako je duži od 240 px), traka KOD sa dugmadima RESET/STOP/RUN, editor sa brojevima linija (razmera 3), traka ISPIS, izlaz (razmera 2) i skriveno polje za `input()`. `TaskLab` dodaje zeleno CHECK, a posle provere zelenu traku TAČNO sa NEXT ili crvenu, sa traženim ispisom ispod igračevog.
 
 **Kako radi izvršavanje** (Jupyter protokol):
 1. `ensure_kernel()` → `start_new_kernel("python3")` pokreće **poseban proces** sa Python kernelom i vraća `km` (KernelManager – upravlja procesom) i `kc` (KernelClient – šalje i prima poruke). Kernel se pokreće **lenjo**, tek pri prvom korišćenju, i ostaje živ.
@@ -286,6 +287,7 @@ Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka s
 | `getTask`, `showLevels`, `loadQuiz` | Isto kao `get_task`, `LevelsPage`, `QuizPage` |
 | `lab` | Upravlja Web Workerom: RUN, CHECK, STOP, RESET, `input()` |
 | `notebook` | Ćelije sa zajedničkom memorijom (kao `cells.py`), u posebnom Workeru; `keep: true` u poruci čuva `__main__` između ćelija. STOP pravi nov Worker, pa briše promenljive |
+| `highlight`, `codeEditor` | Boje za Python (ista pravila kao `highlight.py`) i editor: ispod providnog `<textarea>` stoji isti tekst u boji |
 | `sameOutput` | Poređenje ispisa; `LENIENT_NUMBERS` tretira `20` i `20.0` kao isto |
 | `chat` | Gemini preko `fetch` i čitanja *Server‑Sent Events* toka |
 
