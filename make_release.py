@@ -11,7 +11,8 @@ ROOT = Path(__file__).parent
 OUT = ROOT / "release" / "app"
 
 EXCLUDE_DIRS = {".venv", "__pycache__", ".git", ".vscode", ".github",
-                "release", "installer_output", "docs", "documentation"}
+                "release", "installer_output", "docs", "documentation",
+                "book", "lessons", "lessons_html"}  # knjiga i materijali sa Moodle-a ne smeju u instaler
 EXCLUDE_FILES = {"settings.json", "progress.json", "chat_history.json",
                  "make_release.py", "build_web_data.py", "verify_tasks.py",
                  "README.md", "CLAUDE.md", ".gitignore"}
