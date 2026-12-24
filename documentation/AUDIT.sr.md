@@ -4,6 +4,8 @@ Datum: 2026-11-23 · Stanje repozitorijuma: grana `janjula/busy-mendel-r29paa`, 
 **U kodu projekta ništa nije menjano.** Svi testovi su radili iz privremenog okruženja van repoa.
 English version: `AUDIT.en.md`.
 
+> **Napomena (24.12.2026):** izveštaj opisuje raniju verziju sa 26 spratova i 156 + 156 nivoa. Posle njega su spratovi i zadaci ponovo napisani (16 spratova, 66 kviz pitanja, 126 zadataka) i provereni sa `verify_tasks.py`. Trenutno stanje je u `DOKUMENTACIJA.sr.md`.
+
 ## 1. Kratak zaključak
 
 Igra **radi**: desktop i web verzija prošle su sve funkcionalne provere koje su mogle da se izvedu. Svih 156 programerskih zadataka i 122 od 156 kviz pitanja automatski su potvrđeni izvršavanjem koda; preostalih 34 (konceptualna pitanja) pregledana su ručno i tačna su. Najozbiljniji problem je **nedostajući `requirements.txt`**, zbog kog bi Windows instaler pao. Ostalo su manje greške i nedoslednosti. **Odeljak 3 opisuje stanje pre popravki; šta je od toga popravljeno vidi se u odeljku 4.**

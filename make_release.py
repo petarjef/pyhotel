@@ -14,7 +14,7 @@ EXCLUDE_DIRS = {".venv", "__pycache__", ".git", ".vscode", ".github",
                 "release", "installer_output", "docs", "documentation"}
 EXCLUDE_FILES = {"settings.json", "progress.json", "chat_history.json",
                  "make_release.py", "build_web_data.py", "verify_tasks.py",
-                 "README.md", ".gitignore"}
+                 "README.md", "CLAUDE.md", ".gitignore"}
 EXCLUDE_SUFFIX = {".pyc", ".iss", ".zip"}
 
 if not (ROOT / "requirements.txt").is_file():

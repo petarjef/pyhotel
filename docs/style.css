@@ -104,13 +104,25 @@ h2.big { font-size: 16px; }
 }
 #quizOpts button.ok { background: var(--green); }
 #quizOpts button.bad { background: var(--red); cursor: default; }
+#quizCode { white-space: pre-wrap; overflow-wrap: anywhere; }
+#quizQuestion { font-size: 9px; line-height: 1.8; color: var(--yellow); margin: 0; }
+#quizOpts button { white-space: pre-wrap; overflow-wrap: anywhere; }
+#quizOpts button.sel { background: var(--yellow); }
+#quizOpts button.sel.ok { background: var(--green); }
+#quizInput {
+  width: 100%; background: var(--paper); color: var(--ink); border: 4px solid var(--dark); padding: 12px 10px;
+  font-family: Consolas, "Courier New", monospace; font-size: 16px; outline: none;
+}
+#quizInput:focus { border-color: var(--yellow); }
+#quizCheck { margin-top: 12px; }
 #quizMsg { min-height: 20px; font-size: 10px; }
 
 /* lab */
 .bar { display: flex; gap: 6px; padding: 8px; background: var(--navy); flex: none; flex-wrap: wrap; align-items: center; }
 #labTask {
-  flex: none; background: var(--paper); color: var(--ink); padding: 14px; font-size: 9px; line-height: 1.7;
-  border-bottom: 4px solid var(--dark); white-space: pre-wrap; max-height: 28%; overflow: auto;
+  flex: none; background: var(--paper); color: var(--ink); padding: 12px 14px; line-height: 1.5;
+  font-family: Consolas, "Courier New", monospace; font-size: 13px;
+  border-bottom: 4px solid var(--dark); white-space: pre-wrap; max-height: 36%; overflow: auto;
 }
 #labCode, #labStdinBox, #labOut {
   font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.45; margin: 0;

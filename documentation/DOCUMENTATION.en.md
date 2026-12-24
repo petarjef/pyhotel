@@ -8,14 +8,14 @@
 
 ## 1. What the project is
 
-**Python Hotel** is an educational game for learning Python. The player climbs a pixel-art hotel: **each floor is one lesson** of the course *Business Decision-Making and Machine Learning* (book by Azdejković, Radojičić, Stamenković). There are 26 floors, each with 12 levels:
+**Python Hotel** is an educational game for learning Python. The player climbs a pixel-art hotel: **each floor is one lesson** of the *Operations Research* course (book by Azdejković, Radojičić, Stamenković). There are 16 floors, each with 12 levels:
 
-| Level | Type | What the player does |
+| Floors | Levels | What the player does |
 |---|---|---|
-| 1, 3, 5, 7, 9, 11 | **Quiz** | Picks one of 4 answers (e.g. "what does this code print?") |
-| 2, 4, 6, 8, 10, 12 | **Code** | Writes Python code whose **output** must match the requested output |
+| 1–11 (up to error handling) | odd: **quiz**, even: **code** | Answers a question about code, or writes code that prints the requested **output** |
+| 12–16 (libraries and models) | all 12: **code** | Solves NumPy, Matplotlib, Pandas, simulation and optimisation tasks |
 
-Total: 26 × 6 = **156 quiz questions** and 26 × 6 = **156 coding tasks**.
+Total: 11 × 6 = **66 quiz questions** and 11 × 6 + 5 × 12 = **126 coding tasks**. Most tasks are adapted from the course homework, case studies and exam preparation, with the professors' permission.
 
 Besides the game there are:
 - **Code Lab** – a free Python editor (the door in the hotel lobby).
@@ -54,10 +54,10 @@ pyhotel/
 ├── play.py             ← the "game": hotel → levels → quiz / lab; answer checking
 ├── hotel.py            ← hotel drawing (QPainter), floor clicks
 ├── lab.py              ← Code Lab: editor + Jupyter kernel
-├── tasks.py            ← ALL data: 156 quizzes + 156 tasks (+ solutions)
+├── tasks.py            ← ALL data: floors, 66 quiz questions, 126 tasks (+ solutions)
 ├── progress.py         ← saves solved levels in progress.json
 ├── ai.py               ← chat with the Gemini tutor + ACCOUNT page
-├── lectures.py         ← lesson list (SECTIONS) + book reader
+├── lectures.py         ← book chapter list (SECTIONS) + reader
 ├── build_web_data.py   ← generates docs/data.js from tasks.py + lectures.py
 ├── make_release.py     ← prepares release/app for the installer
 ├── requirements.txt    ← libraries (pinned versions)
@@ -97,12 +97,12 @@ Files created at run time (not in the repo, see `.gitignore`): `progress.json`, 
       ┌──────────┬─────────┼──────────┬──────────┐
       │ idx 0    │ idx 1   │ idx 2    │ idx 3    │
    HotelPage  LevelsPage  QuizPage   TaskLab
-   (hotel.py) (12 buttons)(4 options)(lab.py → CodeLab + CHECK)
+   (hotel.py) (12 buttons)(3 kinds)  (lab.py → CodeLab + CHECK)
                                           │
                                    Jupyter kernel
                                    (separate process)
 
-   tasks.py ──► data (QUIZ, CODE, get_task)
+   tasks.py ──► data (FLOORS, QUIZ, CODE, get_task)
    progress.py ─► progress.json
 ```
 
@@ -111,7 +111,7 @@ Files created at run time (not in the repo, see `.gitignore`): `progress.json`, 
 ### 4.2 Data flow (single source of truth)
 
 ```
-tasks.py (QUIZ, CODE)   lectures.py (SECTIONS)
+tasks.py (FLOORS, QUIZ, CODE)   lectures.py (SECTIONS)
         │                       │
         ├── desktop ────────────┤  (imports the modules directly)
         │
@@ -126,23 +126,34 @@ Tasks are written in **one place only** (`tasks.py`). After changing them, run `
 ## 5. Data – `tasks.py`
 
 ```python
-QUIZ[floor] = [ (code, [4 answers], correct_index), ... ]                       # 6 items
-CODE[floor] = [ (task_text, expected_output, starter_code, sample_solution), ... ]  # 6 items
+FLOORS = ["Osnovni elementi", "Stringovi", ...]                       # 16 names
+QUIZ[floor] = [ kviz(question, code, options, answer), ... ]          # 6 items, floors 1–11 only
+CODE[floor] = [ zadatak(text, starter, solution, expected), ... ]     # 6 items, or 12 without a quiz
 ```
 
-`get_task(floor, level)` turns (floor, level) into a dict:
-- odd level → `QUIZ[floor][(level-1)//2]` → `{"type":"quiz","code","options","answer"}`
-- even level → `CODE[floor][level//2 - 1]` → `{"type":"code","text","expected","starter"}` (**the solution is deliberately not returned**; it stays in `tasks.py` for verification only)
-- returns `None` if the floor has no tasks or the level is not 1–12.
+`kviz(...)` and `zadatak(...)` return dicts with named fields. There are three kinds of quiz question:
 
-Example: level 7 → `(7-1)//2 = 3` → the 4th quiz question; level 8 → `8//2-1 = 3` → the 4th coding task.
+| Kind | `options` | `answer` |
+|---|---|---|
+| One correct answer | list of 4 or 5 answers | list with one index, e.g. `[2]` |
+| Two correct answers | list of answers | list with two indices, e.g. `[0, 2]` |
+| Typed answer | `None` | text, e.g. `"-6 11"` |
 
-`S = ""` is just a shorthand for an empty starter code.
+The `cilj` and `linija` fields are only for `verify_tasks.py`: they say that the options are expressions, or code lines, that should be executed.
+
+`get_task(floor, level)`:
+- floor **with** a quiz: odd level → `QUIZ[floor][(level-1)//2]`, even level → `CODE[floor][(level-1)//2]`
+- floor **without** a quiz: `CODE[floor][level-1]`
+
+Example: on floor 3, level 7 is the fourth quiz question and level 8 the fourth task. On floor 12, level 7 is the seventh task.
+
+Each task has an `# izvor:` ("source") comment above it, such as `DZ03` or `Case study 4`. Tasks that use random numbers set a seed, so the output is always the same.
 
 ### Floors (lessons)
 
-`LESSONS` (in `hotel.py`) is built from `SECTIONS` (in `lectures.py`): all lessons except the book intro (`SECTIONS[0]`) and `ML_25_01_Uvod_1.html` (the `SKIP` set). The result is 26 floors:
-16 "Python basics" + 5 "Business decision-making" + 5 "Machine learning". Floor *n* matches lesson *n*.
+`FLOORS` sets the names and order; `hotel.py` uses it as `LESSONS`. From the ground up: Osnovni elementi, Stringovi, Logičke i input, Liste, Stringovi i liste 2, Moduli, Torke i rečnici, Naredbe grananja, Petlje, Funkcije, Upravljanje greškama, NumPy, Matplotlib, Pandas, Monte Karlo, Optimizacija (LP).
+
+The list of book chapters (`SECTIONS` in `lectures.py`) is separate and is used only by the Lectures tab.
 
 ---
 
@@ -160,7 +171,7 @@ Example: level 7 → `(7-1)//2 = 3` → the 4th quiz question; level 8 → `8//2
 **Constants**: `W=320` (scene width), building `BX=32, BW=256`, floor height `FLOOR_H=96`, colours, etc.
 
 **`Hotel(QWidget)`**
-- Fixed size: height = top + 26 floors × 96 + lobby. Placed in a `QScrollArea`.
+- Fixed size: height = top + 16 floors × 96 + lobby. Placed in a `QScrollArea`.
 - `paintEvent` draws the roof, billboard, floors, name plates and lobby. **Optimisation**: only the visible floors are drawn (`ev.rect()`).
 - Floors are drawn from the top: row `r` maps to floor index `n-1-r` (the top floor is the last lesson, the ground floor is floor 1).
 - Each floor is made of rectangles (`fr()` = fillRect): bricks, three windows, a plate `"N. Lesson name"` (elided with `elidedText` if too long) and an `n/12` badge.
@@ -181,20 +192,20 @@ Classes:
 | Class | Role |
 |---|---|
 | `LevelsPage` | 3-column grid of 12 level buttons for the chosen floor |
-| `QuizPage` | Read-only code box + 4 answer buttons |
+| `QuizPage` | Question, read-only code and the answers: buttons or a text field |
 | `TaskLab(CodeLab)` | Code Lab + **CHECK** and **NEXT** buttons |
 | `PlayPage(QStackedWidget)` | Wires all screens together with signals |
 
 **Level state** (`LevelsPage.show_floor`): a level is `done` if solved, `cur` if it is the first unsolved one (`lvl == done_count + 1`), otherwise `locked` (button disabled). So levels must be solved **in order**.
 
-**Quiz** (`QuizPage._pick`): correct answer → green, message "TACNO!", shows NEXT, emits `solved`. Wrong → red and that button is disabled (the player can try again).
+**Quiz** (`QuizPage`): with one correct answer a click is graded at once (`_pick`): correct → green, wrong → red and that button is disabled. With two correct answers, or a typed answer, the player confirms with PROVERI (`_check`). `norm_answer` ignores extra spaces and the kind of quotes in a typed answer. Correct → "TAČNO!", NEXT and the `solved` signal; after a wrong answer the player can try again.
 
 **Answer checking – the heart of the game** (`TaskLab`):
 1. Click **CHECK** → `check()`: `captured = ""`, `checking = True`, calls `run()`.
 2. While the kernel streams output, the overridden `_write()` appends the text both to `captured` and to the screen.
 3. When the kernel reports it is done (`_set_running(False)`), `_norm(captured)` is compared with `_norm(expected)`.
 4. `same_output` first compares the `_norm` versions (strips trailing spaces from lines and blank lines at the start/end) and then versions where numbers are reduced to a canonical form (`_canon_nums`): `20` and `20.0` count as equal. The web uses the same rule (`LENIENT_NUMBERS`).
-5. Match → ">>> TACNO!", show NEXT, emit `solved`. Otherwise → ">>> JOS NE. Trazeni output: …".
+5. Match → ">>> TAČNO!", show NEXT, emit `solved`. Otherwise → ">>> JOŠ NE. Traženi output: …".
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` opens the next level, or returns to the level list after level 12.
 
@@ -207,7 +218,7 @@ Classes:
 - `Enter` keeps the previous line's indentation and adds 4 spaces after a `:`.
 - `Tab` inserts 4 spaces.
 
-**`CodeLab(QWidget)`** – top: BACK/RUN/STOP/RESET buttons; below, the task text, the editor (stretch 3), the output (stretch 2) and a hidden field for `input()`.
+**`CodeLab(QWidget)`** – top: BACK/RUN/STOP/RESET buttons; below, the task text (scrolls when taller than 240 px), the editor (stretch 3), the output (stretch 2) and a hidden field for `input()`.
 
 **How execution works** (Jupyter protocol):
 1. `ensure_kernel()` → `start_new_kernel("python3")` starts a **separate process** with a Python kernel and returns `km` (KernelManager – controls the process) and `kc` (KernelClient – sends and receives messages). The kernel starts **lazily**, on first use, and stays alive.
@@ -227,6 +238,7 @@ Classes:
 **Why a kernel and not `exec()`/`subprocess`?** Variables persist between runs (the README promises that), and user code cannot crash the game itself because it runs in another process.
 
 ### 6.5 `progress.py`
+- Solved levels are stored under the key `solved_v2` (the 16-floor layout); in the browser it is `pyhotel.solved.v2`.
 - `_solved` is a set of strings `"floor-level"` (e.g. `"3-5"`), loaded from `progress.json` on import.
 - `mark(f, l)` adds and immediately rewrites the whole file.
 - `done_count(f)` counts **consecutive** solved levels from the first one (stops at the first unsolved) – this is why levels unlock in order.
@@ -245,7 +257,7 @@ Classes:
 - The key is stored in plain text in `settings.json` (local, not in the repo). `save_settings` returns `False` if writing fails, and ACCOUNT shows a message.
 
 ### 6.7 `lectures.py`
-- `SECTIONS`: list of (group name, [(file, title), …]); it is also the source of the floors.
+- `SECTIONS`: list of (group name, [(file, title), …]); used only by this tab.
 - `book_url(file)` → `https://dazdejkovic.github.io/OI_25_jb1/<file>`; the book is **read online** (it is not in the repo).
 - `LecturesPage` (`QStackedWidget`): 0 = book cover (`BookCover`), 1 = chapter list, 2 = reader (`QWebEngineView`, created only on first open). An opened chapter is marked green.
 
@@ -332,11 +344,11 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 
 1. In the hotel they click floor 1 → `Hotel.mousePressEvent` → `floor_clicked(1)` → `PlayPage._open_floor`.
 2. `LevelsPage.show_floor(1)` draws the grid; level 1 is yellow (`cur`), the rest grey.
-3. They solve the quiz (level 1) → `QuizPage._pick` → `solved` → `progress.mark(1,1)` → written to `progress.json`; NEXT → `_next` → `_open_level(1,2)`.
-4. `get_task(1,2)` returns the task "Ispisi tekst: Hello, world!"; `TaskLab.load_task` sets `expected`.
-5. The player types `print("Hello, world!")` and clicks CHECK.
+3. They solve the quiz (level 1) → `QuizPage._pick` → `_finish` → `solved` → `progress.mark(1,1)` → written to `progress.json`; NEXT → `_next` → `_open_level(1,2)`.
+4. `get_task(1,2)` returns the task "compute 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) to 4 decimals"; `TaskLab.load_task` sets `expected`.
+5. The player types `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` and clicks CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; the kernel prints; `_poll` collects `stream` messages into `captured`.
-7. The kernel reports `idle` → `_set_running(False)` → `_norm(captured) == _norm(expected)` → ">>> TACNO!", `solved` → `progress.mark(1,2)`, NEXT shown.
+7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)` → ">>> TAČNO!", `solved` → `progress.mark(1,2)`, NEXT shown.
 8. The badge on the floor plate becomes `2/12`.
 
 ---

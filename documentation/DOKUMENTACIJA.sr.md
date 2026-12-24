@@ -8,14 +8,14 @@
 
 ## 1. Šta je projekat
 
-**Python Hotel** je edukativna igra za učenje Pythona. Igrač se „penje“ kroz piksel-art hotel: **svaki sprat je jedna lekcija** iz kursa *Poslovno odlučivanje i mašinsko učenje* (knjiga: Aždejković, Radojičić, Stamenković). Ima 26 spratova, a svaki sprat ima 12 nivoa:
+**Python Hotel** je edukativna igra za učenje Pythona. Igrač se „penje“ kroz piksel-art hotel: **svaki sprat je jedna lekcija** sa predmeta *Operaciona istraživanja* (knjiga: Aždejković, Radojičić, Stamenković). Ima 16 spratova, a svaki sprat ima 12 nivoa:
 
-| Nivo | Tip | Šta igrač radi |
+| Spratovi | Nivoi | Šta igrač radi |
 |---|---|---|
-| 1, 3, 5, 7, 9, 11 | **Kviz** | Bira jedan od 4 ponuđena odgovora (npr. „šta ispisuje ovaj kod?“) |
-| 2, 4, 6, 8, 10, 12 | **Kod** | Piše Python kod čiji **ispis** mora da bude identičan traženom |
+| 1–11 (do obrade grešaka) | neparni: **kviz**, parni: **kod** | Odgovara na pitanje o kodu, odnosno piše kod koji daje traženi **ispis** |
+| 12–16 (biblioteke i modeli) | svih 12: **kod** | Rešava zadatke iz NumPy-ja, Matplotliba, Pandasa, simulacija i optimizacije |
 
-Ukupno: 26 × 6 = **156 kviz pitanja** i 26 × 6 = **156 programerskih zadataka**.
+Ukupno: 11 × 6 = **66 kviz pitanja** i 11 × 6 + 5 × 12 = **126 programerskih zadataka**. Većina zadataka je prerađena iz domaćih, case studyja i priprema sa predmeta, uz saglasnost profesora.
 
 Pored igre postoje:
 - **Code Lab** – slobodan Python editor (vrata u prizemlju hotela).
@@ -54,10 +54,10 @@ pyhotel/
 ├── play.py             ← „igra“: hotel → nivoi → kviz / lab; provera rešenja
 ├── hotel.py            ← crtanje hotela (QPainter), klikovi na spratove
 ├── lab.py              ← Code Lab: editor + Jupyter kernel
-├── tasks.py            ← SVI podaci: 156 kvizova + 156 zadataka (+ rešenja)
+├── tasks.py            ← SVI podaci: spratovi, 66 kviz pitanja, 126 zadataka (+ rešenja)
 ├── progress.py         ← čuvanje rešenih nivoa u progress.json
 ├── ai.py               ← čet sa Gemini AI tutorom + stranica ACCOUNT
-├── lectures.py         ← spisak lekcija (SECTIONS) + čitač knjige
+├── lectures.py         ← spisak poglavlja knjige (SECTIONS) + čitač
 ├── build_web_data.py   ← generiše docs/data.js iz tasks.py + lectures.py
 ├── make_release.py     ← priprema fascikle release/app za instaler
 ├── requirements.txt    ← biblioteke (fiksirane verzije)
@@ -97,12 +97,12 @@ Fajlovi koje aplikacija pravi u toku rada (nisu u repou, vidi `.gitignore`): `pr
       ┌──────────┬─────────┼──────────┬──────────┐
       │ idx 0    │ idx 1   │ idx 2    │ idx 3    │
    HotelPage  LevelsPage  QuizPage   TaskLab
-   (hotel.py) (12 dugmadi)(4 opcije) (lab.py → CodeLab + CHECK)
+   (hotel.py) (12 dugmadi)(3 vrste)  (lab.py → CodeLab + CHECK)
                                           │
                                    Jupyter kernel
                                    (poseban proces)
 
-   tasks.py ──► podaci (QUIZ, CODE, get_task)
+   tasks.py ──► podaci (FLOORS, QUIZ, CODE, get_task)
    progress.py ─► progress.json
 ```
 
@@ -111,7 +111,7 @@ Fajlovi koje aplikacija pravi u toku rada (nisu u repou, vidi `.gitignore`): `pr
 ### 4.2 Tok podataka (jedan izvor istine)
 
 ```
-tasks.py (QUIZ, CODE)   lectures.py (SECTIONS)
+tasks.py (FLOORS, QUIZ, CODE)   lectures.py (SECTIONS)
         │                       │
         ├── desktop ────────────┤  (direktno uvozi module)
         │
@@ -126,23 +126,34 @@ Zadaci se pišu **samo na jednom mestu** (`tasks.py`). Kada se oni promene, mora
 ## 5. Podaci – `tasks.py`
 
 ```python
-QUIZ[sprat] = [ (kod, [4 odgovora], indeks_tačnog), ... ]   # 6 stavki
-CODE[sprat] = [ (tekst_zadatka, očekivani_ispis, početni_kod, primer_rešenja), ... ]  # 6 stavki
+FLOORS = ["Osnovni elementi", "Stringovi", ...]                    # 16 naziva
+QUIZ[sprat] = [ kviz(pitanje, kod, odgovori, tacno), ... ]         # 6 stavki, samo spratovi 1–11
+CODE[sprat] = [ zadatak(tekst, pocetni, resenje, ocekivano), ... ] # 6 stavki, a 12 ako nema kviza
 ```
 
-`get_task(floor, level)` pretvara (sprat, nivo) u rečnik:
-- neparan nivo → `QUIZ[floor][(level-1)//2]` → `{"type":"quiz","code","options","answer"}`
-- paran nivo → `CODE[floor][level//2 - 1]` → `{"type":"code","text","expected","starter"}` (**rešenje se namerno ne vraća**; ostaje samo u `tasks.py` za proveru)
-- vraća `None` ako sprat nema zadatke ili nivo nije 1–12.
+`kviz(...)` i `zadatak(...)` vraćaju rečnike sa imenovanim poljima. Postoje tri vrste kviz pitanja:
 
-Primer: nivo 7 → `(7-1)//2 = 3` → četvrto kviz pitanje; nivo 8 → `8//2-1 = 3` → četvrti zadatak.
+| Vrsta | `options` | `answer` |
+|---|---|---|
+| Jedan tačan odgovor | lista od 4 do 5 odgovora | lista sa jednim indeksom, npr. `[2]` |
+| Dva tačna odgovora | lista odgovora | lista sa dva indeksa, npr. `[0, 2]` |
+| Odgovor se kuca | `None` | tekst, npr. `"-6 11"` |
 
-Promenljiva `S = ""` je samo prazan početni kod (skraćenica).
+Polja `cilj` i `linija` služe samo za `verify_tasks.py`: kažu da su ponuđeni odgovori izrazi, odnosno linije koda koje treba izvršiti.
+
+`get_task(floor, level)`:
+- sprat **sa** kvizom: neparan nivo → `QUIZ[floor][(level-1)//2]`, paran nivo → `CODE[floor][(level-1)//2]`
+- sprat **bez** kviza: `CODE[floor][level-1]`
+
+Primer: na spratu 3 nivo 7 je četvrto kviz pitanje, a nivo 8 četvrti zadatak. Na spratu 12 nivo 7 je sedmi zadatak.
+
+Iznad svakog zadatka stoji komentar `# izvor:` (npr. `DZ03`, `Case study 4`), pa se vidi iz kog materijala potiče. Zadaci sa slučajnim brojevima postavljaju seed, da bi ispis uvek bio isti.
 
 ### Spratovi (lekcije)
 
-`LESSONS` (u `hotel.py`) se gradi iz `SECTIONS` (u `lectures.py`): sve lekcije osim uvoda knjige (`SECTIONS[0]`) i `ML_25_01_Uvod_1.html` (skup `SKIP`). Rezultat je 26 spratova:
-16 „Osnove Pajtona“ + 5 „Poslovno odlučivanje“ + 5 „Mašinsko učenje“. Sprat *n* odgovara lekciji *n*.
+`FLOORS` određuje nazive i redosled; `hotel.py` ih koristi kao `LESSONS`. Od prizemlja ka krovu: Osnovni elementi, Stringovi, Logičke i input, Liste, Stringovi i liste 2, Moduli, Torke i rečnici, Naredbe grananja, Petlje, Funkcije, Upravljanje greškama, NumPy, Matplotlib, Pandas, Monte Karlo, Optimizacija (LP).
+
+Spisak poglavlja knjige (`SECTIONS` u `lectures.py`) je odvojen i koristi se samo u tabu Lectures.
 
 ---
 
@@ -160,7 +171,7 @@ Promenljiva `S = ""` je samo prazan početni kod (skraćenica).
 **Konstante**: `W=320` (širina scene), zgrada `BX=32, BW=256`, visina sprata `FLOOR_H=96`, boje, itd.
 
 **`Hotel(QWidget)`**
-- Fiksne dimenzije: visina = vrh + 26 spratova × 96 + prizemlje. Nalazi se u `QScrollArea`.
+- Fiksne dimenzije: visina = vrh + 16 spratova × 96 + prizemlje. Nalazi se u `QScrollArea`.
 - `paintEvent` crta krov, bilbord, spratove, table sa nazivom, prizemlje. **Optimizacija**: crta samo spratove koji se vide (`ev.rect()`).
 - Sprat se crta od vrha: red `r` odgovara sprat‑indeksu `n-1-r` (najviši sprat je poslednja lekcija, prizemlje je sprat 1).
 - Svaki sprat se crta pravougaonicima (`fr()` = fillRect): cigle, tri prozora, tabla `"N. Naziv lekcije"` (skraćena `elidedText` ako je predugačka) i značka `n/12`.
@@ -181,20 +192,20 @@ Klase:
 | Klasa | Uloga |
 |---|---|
 | `LevelsPage` | Mreža 4×3 sa 12 dugmadi nivoa za izabrani sprat |
-| `QuizPage` | Kod u read‑only polju + 4 dugmeta sa odgovorima |
+| `QuizPage` | Pitanje, kod samo za čitanje i odgovori: dugmad ili polje za kucanje |
 | `TaskLab(CodeLab)` | Code Lab + dugmad **CHECK** i **NEXT** |
 | `PlayPage(QStackedWidget)` | Povezuje sve ekrane signalima |
 
 **Stanje nivoa** (`LevelsPage.show_floor`): nivo je `done` ako je rešen, `cur` ako je prvi nerešen (`lvl == done_count + 1`), inače `locked` (dugme onemogućeno). Znači nivoi se rešavaju **redom**.
 
-**Kviz** (`QuizPage._pick`): tačan odgovor → zeleno, poruka „TACNO!“, prikazuje NEXT, emituje `solved`. Netačan → crveno i dugme se onemogući (može se probati ponovo).
+**Kviz** (`QuizPage`): kod pitanja sa jednim tačnim odgovorom klik odmah ocenjuje (`_pick`): tačan → zeleno, netačan → crveno i dugme se onemogući. Kod dva tačna odgovora i kod kucanja igrač potvrđuje dugmetom PROVERI (`_check`). `norm_answer` zanemaruje višak razmaka i vrstu navodnika u ukucanom odgovoru. Tačan odgovor → „TAČNO!“, NEXT i signal `solved`; posle netačnog može da se proba ponovo.
 
 **Provera koda – srce igre** (`TaskLab`):
 1. Klik na **CHECK** → `check()`: `captured = ""`, `checking = True`, pozove `run()`.
 2. Dok kernel šalje ispis, `_write()` (pregazena metoda) dodaje tekst i u `captured` i na ekran.
 3. Kad kernel javi da je završio (`_set_running(False)`), poredi se `_norm(captured)` sa `_norm(expected)`.
 4. `same_output` prvo poredi `_norm` verzije (uklanja razmake na kraju linija i prazne linije na početku/kraju), a zatim i verzije u kojima su brojevi svedeni na kanonski oblik (`_canon_nums`): `20` i `20.0` se smatraju istim. Isto pravilo ima i web (`LENIENT_NUMBERS`).
-5. Poklapanje → „>>> TACNO!“, prikaži NEXT, emituj `solved`. Inače → „>>> JOS NE. Trazeni output: …“.
+5. Poklapanje → „>>> TAČNO!“, prikaži NEXT, emituj `solved`. Inače → „>>> JOŠ NE. Traženi output: …“.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` otvara sledeći nivo, ili vraća na listu nivoa posle 12.
 
@@ -207,7 +218,7 @@ Klase:
 - `Enter` zadržava uvlačenje prethodne linije, a posle `:` dodaje još 4 razmaka.
 - `Tab` ubacuje 4 razmaka.
 
-**`CodeLab(QWidget)`** – vrh: dugmad BACK/RUN/STOP/RESET; ispod tekst zadatka, editor (razmera 3), izlaz (razmera 2) i skriveno polje za `input()`.
+**`CodeLab(QWidget)`** – vrh: dugmad BACK/RUN/STOP/RESET; ispod tekst zadatka (skroluje se ako je duži od 240 px), editor (razmera 3), izlaz (razmera 2) i skriveno polje za `input()`.
 
 **Kako radi izvršavanje** (Jupyter protokol):
 1. `ensure_kernel()` → `start_new_kernel("python3")` pokreće **poseban proces** sa Python kernelom i vraća `km` (KernelManager – upravlja procesom) i `kc` (KernelClient – šalje i prima poruke). Kernel se pokreće **lenjo**, tek pri prvom korišćenju, i ostaje živ.
@@ -227,6 +238,7 @@ Klase:
 **Zašto kernel, a ne `exec()`/`subprocess`?** Promenljive ostaju između pokretanja (README to garantuje), a korisnički kod ne može da sruši samu igru jer radi u drugom procesu.
 
 ### 6.5 `progress.py`
+- Rešeni nivoi se čuvaju pod ključem `solved_v2` (novi raspored od 16 spratova); u browseru je to `pyhotel.solved.v2`.
 - `_solved` je skup stringova `"sprat-nivo"` (npr. `"3-5"`), učitan iz `progress.json` pri uvozu.
 - `mark(f, l)` dodaje i odmah upisuje celu datoteku.
 - `done_count(f)` broji **uzastopno** rešene nivoe od prvog (prekida se na prvom nerešenom) – zato se nivoi otključavaju redom.
@@ -245,7 +257,7 @@ Klase:
 - Ključ je u običnom tekstu u `settings.json` (lokalno, nije u repou). `save_settings` vraća `False` ako upis ne uspe, pa ACCOUNT prikazuje poruku.
 
 ### 6.7 `lectures.py`
-- `SECTIONS`: lista (naziv grupe, [(fajl, naslov), …]); to je i izvor za spratove.
+- `SECTIONS`: lista (naziv grupe, [(fajl, naslov), …]); koristi se samo za ovaj tab.
 - `book_url(file)` → `https://dazdejkovic.github.io/OI_25_jb1/<fajl>`; knjiga se **čita onlajn** (nije u repou).
 - `LecturesPage` (`QStackedWidget`): 0 = korice knjige (`BookCover`), 1 = lista poglavlja, 2 = čitač (`QWebEngineView`, pravi se tek pri prvom otvaranju). Otvoreno poglavlje se obeleži zeleno.
 
@@ -332,11 +344,11 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 
 1. U hotelu klikne na sprat 1 → `Hotel.mousePressEvent` → `floor_clicked(1)` → `PlayPage._open_floor`.
 2. `LevelsPage.show_floor(1)` crta mrežu; nivo 1 je žut (`cur`), ostali sivi.
-3. Reši kviz (nivo 1) → `QuizPage._pick` → `solved` → `progress.mark(1,1)` → upis u `progress.json`; NEXT → `_next` → `_open_level(1,2)`.
-4. `get_task(1,2)` vraća zadatak „Ispiši tekst: Hello, world!“; `TaskLab.load_task` postavlja `expected`.
-5. Igrač upiše `print("Hello, world!")` i klikne CHECK.
+3. Reši kviz (nivo 1) → `QuizPage._pick` → `_finish` → `solved` → `progress.mark(1,1)` → upis u `progress.json`; NEXT → `_next` → `_open_level(1,2)`.
+4. `get_task(1,2)` vraća zadatak „Izračunaj 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) na 4 decimale“; `TaskLab.load_task` postavlja `expected`.
+5. Igrač upiše `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` i klikne CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; kernel ispisuje; `_poll` skuplja `stream` poruke u `captured`.
-7. Kernel javi `idle` → `_set_running(False)` → `_norm(captured) == _norm(expected)` → „>>> TACNO!“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
+7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)` → „>>> TAČNO!“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
 8. Značka na tabli sprata postaje `2/12`.
 
 ---

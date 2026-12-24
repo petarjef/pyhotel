@@ -9,6 +9,7 @@ CodeLab koristi i TaskLab u play.py (dodaje dugme CHECK).
 """
 
 import base64
+import html
 import queue
 import re
 
@@ -24,9 +25,10 @@ ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 STYLE = """
 QWidget#lab { background: #1d2f4a; }
+QScrollArea#taskbox { background: #f4e9c8; border: none; border-bottom: 4px solid #0d1828; }
 QLabel#task {
-    background: #f4e9c8; color: #101826; padding: 17px;
-    font-size: 10px; border-bottom: 4px solid #0d1828;
+    background: #f4e9c8; color: #101826; padding: 12px;
+    font-family: Consolas, 'DejaVu Sans Mono', monospace; font-size: 14px;
 }
 QPushButton#lbtn {
     background: #ffd43b; color: #101826; border: none;
@@ -108,7 +110,13 @@ class CodeLab(QWidget):
         self.task = QLabel("")
         self.task.setObjectName("task")
         self.task.setWordWrap(True)
-        lay.addWidget(self.task)
+        # duzi zadaci se skroluju, da editoru uvek ostane mesta
+        self.task_box = QScrollArea()
+        self.task_box.setObjectName("taskbox")
+        self.task_box.setWidgetResizable(True)
+        self.task_box.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.task_box.setWidget(self.task)
+        lay.addWidget(self.task_box)
 
         self.code = CodeEdit()
         self.code.setObjectName("code")
@@ -153,6 +161,15 @@ class CodeLab(QWidget):
         self.timer.timeout.connect(self._poll)
         self._set_running(False)
 
+    def _fit_task(self):
+        """Visina polja sa zadatkom prati tekst, ali najvise 240 piksela."""
+        need = self.task.heightForWidth(self.task_box.viewport().width())
+        self.task_box.setFixedHeight(max(48, min(240, need + 4)))
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._fit_task()
+
     def _clear_images(self):
         """Brise sve prikazane grafike (pri novom pokretanju ili RESET-u)."""
         while self.img_lay.count():
@@ -181,8 +198,11 @@ class CodeLab(QWidget):
     # ---------- javni deo ----------
     def start(self, task_text, starter=""):
         """Postavlja tekst zadatka i pocetni kod; prvi put pokazuje 'Starting Python...'."""
-        html = task_text.replace("\n", "<br>")
-        self.task.setText(f'<div style="line-height: 160%;">{html}</div>')
+        # tekst zadatka moze da sadrzi < i >, zato escape
+        body = html.escape(task_text).replace("\n", "<br>")
+        self.task.setText(f'<div style="line-height: 130%;">{body}</div>')
+        self.task_box.verticalScrollBar().setValue(0)
+        QTimer.singleShot(0, self._fit_task)
         self.code.setPlainText(starter)
         self._clear_images()
         self.out.setPlainText("Starting Python..." if not self.kc else "")

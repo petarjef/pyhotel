@@ -5,13 +5,14 @@ ekrani samo javljaju sta se desilo, a PlayPage odlucuje sta se dalje prikazuje.
 Podaci o zadacima su u tasks.py, a progres u progress.py.
 """
 
+import html
 import re
 
-from PySide6.QtCore import QTimer, Qt, Signal
-from PySide6.QtGui import QFont
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import (
-    QGridLayout, QLabel, QPlainTextEdit, QPushButton,
-    QStackedWidget, QVBoxLayout, QWidget,
+    QGridLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+    QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 import hotel
@@ -36,7 +37,11 @@ QPushButton#lv_locked { background: #aab0ba; color: #6c7380; }
 """
 
 QUIZ_STYLE = """
-QWidget#quiz { background: #4672a8; }
+QWidget#quiz, QWidget#qpage { background: #4672a8; }
+QScrollArea#qscroll { border: none; }
+QLineEdit#qinp {
+    background: #f4e9c8; color: #101826; border: 4px solid #0d1828; padding: 10px;
+}
 QLabel#qt { color: #ffffff; font-size: 10px; }
 QLabel#qq { color: #ffd43b; font-size: 9px; }
 QLabel#qmsg { color: #ffffff; font-size: 10px; }
@@ -51,6 +56,7 @@ QPushButton#opt {
     padding: 12px; text-align: left;
 }
 QPushButton#opt:hover { background: #fff3c4; }
+QPushButton#opt:checked { background: #ffd43b; }
 QPushButton#opt:disabled { color: #101826; }
 """
 
@@ -97,7 +103,7 @@ class LevelsPage(QWidget):
         # stara mreza se brise i pravi se nova, jer se stanje nivoa menja
         self.grid_holder.deleteLater()
         self.grid_holder = QWidget()
-        if n not in tasks.QUIZ:
+        if not tasks.CODE.get(n):
             box = QVBoxLayout(self.grid_holder)
             note = QLabel("Zadaci za ovaj sprat stizu uskoro.")
             note.setObjectName("lnote")
@@ -130,30 +136,40 @@ class LevelsPage(QWidget):
 
 
 class QuizPage(QWidget):
-    """Kviz: kod ili pitanje i 4 ponudjena odgovora. Tacan odgovor emituje solved,
-    netacan onemogucuje samo to dugme (moze se probati ponovo).
+    """Kviz sa tri vrste pitanja: jedan tacan odgovor (klik), vise tacnih (oznaci pa PROVERI)
+    i odgovor koji se kuca. Tacan odgovor emituje solved, a posle netacnog moze ponovo.
     """
     back = Signal()
     solved = Signal()
     next_clicked = Signal()
 
     def __init__(self):
-        """Gradi dugme nazad, naslov, polje sa kodom (samo za citanje), 4 dugmeta odgovora i NEXT."""
+        """Gradi ekran u skrolu; dugmad sa odgovorima se prave u load, jer im se broj menja."""
         super().__init__()
         self.setObjectName("quiz")
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setStyleSheet(QUIZ_STYLE)
-        self.answer = 0
+        self.answer = []
         self.done = False
-        mono = QFont("Consolas", 12)
+        self.mono = QFont("Consolas", 12)
+        self.mono.setStyleHint(QFont.Monospace)
 
-        lay = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setObjectName("qscroll")
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        page = QWidget()
+        page.setObjectName("qpage")
+        scroll.setWidget(page)
+        outer.addWidget(scroll)
+
+        lay = QVBoxLayout(page)
         lay.setContentsMargins(14, 14, 14, 14)
         lay.setSpacing(12)
 
-        b = QPushButton("< BACK")
-        b.setObjectName("back")
-        b.setCursor(Qt.PointingHandCursor)
+        b = self._button("< BACK")
         b.clicked.connect(self.back)
         lay.addWidget(b, 0, Qt.AlignLeft)
 
@@ -161,75 +177,134 @@ class QuizPage(QWidget):
         self.title.setObjectName("qt")
         lay.addWidget(self.title)
 
-        self.question = QLabel("Sta ispisuje ovaj kod?")
+        self.question = QLabel("")
         self.question.setObjectName("qq")
+        self.question.setWordWrap(True)
         lay.addWidget(self.question)
 
         self.code = QPlainTextEdit()
         self.code.setObjectName("qcode")
         self.code.setReadOnly(True)
-        self.code.setFont(mono)
-        self.code.setFixedHeight(150)
+        self.code.setFont(self.mono)
         lay.addWidget(self.code)
 
+        self.opts = QVBoxLayout()
+        self.opts.setSpacing(10)
+        lay.addLayout(self.opts)
         self.buttons = []
-        for k in range(4):
-            btn = QPushButton("")
-            btn.setObjectName("opt")
-            btn.setFont(mono)
-            btn.setMinimumHeight(52)
-            btn.setCursor(Qt.PointingHandCursor)
-            btn.clicked.connect(lambda _=False, k=k: self._pick(k))
-            lay.addWidget(btn)
-            self.buttons.append(btn)
+
+        self.inp = QLineEdit()
+        self.inp.setObjectName("qinp")
+        self.inp.setFont(self.mono)
+        self.inp.setPlaceholderText("Tvoj odgovor")
+        self.inp.returnPressed.connect(self._check)
+        lay.addWidget(self.inp)
+
+        self.check_btn = self._button("PROVERI")
+        self.check_btn.clicked.connect(self._check)
+        lay.addWidget(self.check_btn, 0, Qt.AlignLeft)
 
         self.msg = QLabel("")
         self.msg.setObjectName("qmsg")
         lay.addWidget(self.msg)
 
-        self.next_btn = QPushButton("NEXT >")
-        self.next_btn.setObjectName("back")
-        self.next_btn.setCursor(Qt.PointingHandCursor)
+        self.next_btn = self._button("NEXT >")
         self.next_btn.clicked.connect(self.next_clicked)
-        self.next_btn.hide()
         lay.addWidget(self.next_btn, 0, Qt.AlignRight)
         lay.addStretch(1)
 
-    def load(self, title, code, options, answer):
-        """Postavlja pitanje, odgovore i indeks tacnog. Naslov 'Sta ispisuje ovaj kod?' se
-        sakriva kod konceptualnih pitanja (pitanje je u komentaru).
-        """
+    def _button(self, text):
+        """Zuto dugme."""
+        b = QPushButton(text)
+        b.setObjectName("back")
+        b.setCursor(Qt.PointingHandCursor)
+        return b
+
+    def load(self, title, task):
+        """Postavlja pitanje iz tasks.py. Nema odgovora -> kuca se; vise tacnih -> oznacavanje."""
         self.title.setText(title)
-        self.code.setPlainText(code)
-        # konceptualna pitanja imaju pitanje u komentaru; tada naslov "Sta ispisuje..." ne vazi
-        lines = [l.strip() for l in code.splitlines() if l.strip()]
-        asks = any(l.startswith("#") and ("?" in l or l.endswith(":")) for l in lines) or all(
-            l.startswith(("#", "import ", "from ")) for l in lines)
-        self.question.setVisible(not asks)
-        self.answer = answer
+        # piksel font nema razmak izmedju redova, zato line-height
+        self.question.setText(f'<div style="line-height: 170%;">{html.escape(task["question"])}</div>')
+        self.code.setVisible(bool(task["code"]))
+        self.code.setPlainText(task["code"])
+        # visina po broju redova, plus mesto za horizontalni skrol
+        rows = task["code"].count("\n") + 1
+        self.code.setLineWrapMode(QPlainTextEdit.NoWrap)
+        self.code.setFixedHeight(rows * QFontMetrics(self.mono).lineSpacing() + 48)
+        self.answer = task["answer"]
         self.done = False
         self.msg.setText("")
         self.next_btn.hide()
-        for btn, text in zip(self.buttons, options):
-            btn.setText(text)
-            btn.setEnabled(True)
-            btn.setStyleSheet("")
+
+        for btn in self.buttons:
+            self.opts.removeWidget(btn)
+            btn.hide()  # deleteLater brise tek kasnije
+            btn.deleteLater()
+        self.buttons = []
+        typed = task["options"] is None
+        multi = not typed and len(self.answer) > 1
+        for k, text in enumerate(task["options"] or []):
+            btn = QPushButton(text.replace("&", "&&"))  # & bi inace bio precica
+            btn.setObjectName("opt")
+            btn.setFont(self.mono)
+            btn.setMinimumHeight(46)
+            btn.setCursor(Qt.PointingHandCursor)
+            btn.setCheckable(multi)
+            if not multi:
+                btn.clicked.connect(lambda _=False, k=k: self._pick(k))
+            self.opts.addWidget(btn)
+            self.buttons.append(btn)
+        self.inp.setVisible(typed)
+        self.inp.setReadOnly(False)
+        self.inp.clear()
+        self.check_btn.setVisible(typed or multi)
+        if typed:
+            self.inp.setFocus()
+
+    def _finish(self):
+        """Tacan odgovor: poruka, NEXT i signal solved."""
+        self.done = True
+        self.msg.setText("TAČNO!")
+        self.check_btn.hide()
+        self.next_btn.show()
+        self.solved.emit()
 
     def _pick(self, k):
-        """Obradjuje klik na odgovor k: tacan -> zeleno, poruka i signal solved; netacan -> crveno."""
+        """Klik na odgovor kad je samo jedan tacan."""
         if self.done:
             return
         btn = self.buttons[k]
-        if k == self.answer:
-            self.done = True
+        if k in self.answer:
             btn.setStyleSheet("background: #6bd16b;")
-            self.msg.setText("TACNO!")
-            self.next_btn.show()
-            self.solved.emit()
+            self._finish()
         else:
             btn.setStyleSheet("background: #e86a6a;")
             btn.setEnabled(False)
-            self.msg.setText("Netacno, probaj ponovo.")
+            self.msg.setText("Netačno, probaj ponovo.")
+
+    def _check(self):
+        """PROVERI: poredi ukucan tekst ili skup oznacenih odgovora."""
+        if self.done:
+            return
+        if self.buttons:
+            ok = [k for k, b in enumerate(self.buttons) if b.isChecked()] == self.answer
+        else:
+            ok = norm_answer(self.inp.text()) == norm_answer(self.answer)
+        if not ok:
+            self.msg.setText("Netačno, probaj ponovo.")
+            return
+        for b in self.buttons:
+            if b.isChecked():
+                b.setStyleSheet("background: #6bd16b;")
+            b.setEnabled(False)
+        self.inp.setReadOnly(True)
+        self._finish()
+
+
+def norm_answer(s):
+    """Ukucan odgovor: visak razmaka i vrsta navodnika nisu bitni (isto u docs/app.js)."""
+    s = " ".join(s.replace('"', "'").split())
+    return re.sub(r"\s*([,()\[\]{}])\s*", r"\1", s)
 
 
 def _norm(s):
@@ -325,11 +400,11 @@ class TaskLab(CodeLab):
         if not on and getattr(self, "checking", False):
             self.checking = False
             if same_output(self.captured, self.expected):
-                self.out.appendPlainText("\n>>> TACNO!")
+                self.out.appendPlainText("\n>>> TAČNO!")
                 self.b_next.show()
                 self.solved.emit()
             else:
-                self.out.appendPlainText("\n>>> JOS NE. Trazeni output:\n" + self.expected)
+                self.out.appendPlainText("\n>>> JOŠ NE. Traženi output:\n" + self.expected)
 
 
 class PlayPage(QStackedWidget):
@@ -389,7 +464,7 @@ class PlayPage(QStackedWidget):
         t = tasks.get_task(floor, level)
         title = f"Floor {floor} - Level {level}"
         if t["type"] == "quiz":
-            self.quiz.load(title, t["code"], t["options"], t["answer"])
+            self.quiz.load(title, t)
             self.setCurrentIndex(2)
         else:
             self.lab_from = 1

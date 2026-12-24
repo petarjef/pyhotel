@@ -2,9 +2,10 @@
 
 1. svako "primer resenje" mora da ispise tacno ono sto pise u `expected`;
 2. pocetni (starter) kod sam ne sme da prodje proveru;
-3. kviz pitanje ciji kod ispisuje nesto mora da ima tacno jednu opciju koja odgovara
-   stvarnom ispisu (ili imenu greske) i to mora da bude oznacena;
-4. docs/data.js mora da bude azuran u odnosu na tasks.py i lectures.py.
+3. kod kviz pitanja se izvrsava, a oznaceni odgovori moraju da budu tacno oni koji
+   odgovaraju ispisu (ili gresci); pitanja bez koda se proveravaju rucno;
+4. svaki sprat ima 12 nivoa;
+5. docs/data.js mora da bude azuran u odnosu na tasks.py i lectures.py.
 
 Potrebne su biblioteke iz requirements.txt (zadaci koriste numpy, pandas, ...).
 Izlazni kod je 0 samo ako je sve u redu.
@@ -24,7 +25,8 @@ ROOT = Path(__file__).parent
 def run(code):
     """Izvrsava kod u novom Python procesu (-I = izolovano) u privremenoj fascikli; vraca (stdout, stderr)."""
     with tempfile.TemporaryDirectory() as d:  # zadaci pisu fajlove, pa u privremenu fasciklu
-        r = subprocess.run([sys.executable, "-I", "-c", code], capture_output=True, text=True,
+        r = subprocess.run([sys.executable, "-I", "-X", "utf8", "-c", code], capture_output=True,
+                           text=True, encoding="utf-8",
                            cwd=d, timeout=120, env={**os.environ, "MPLBACKEND": "Agg"})
     return r.stdout, r.stderr
 
@@ -34,35 +36,56 @@ def norm(s):
     return "\n".join(line.rstrip() for line in s.strip().splitlines())
 
 
+def right_options(q):
+    """Indeksi odgovora koji su stvarno tacni, ili None ako pitanje nema koda za proveru."""
+    code, options = q["code"], q["options"]
+    if q["cilj"]:       # odgovori su izrazi
+        return [k for k, t in enumerate(options) if norm(run(f"{code}\nprint({t})")[0]) == q["cilj"]]
+    if q["linija"]:     # odgovori su linije koje nedostaju
+        return [k for k, t in enumerate(options)
+                if norm(run(code.replace("# nepoznata linija koda", t))[0]) == q["linija"]]
+    if not code:
+        return None
+    out, err = run(code)
+    if err:
+        exc = err.strip().splitlines()[-1].split(":")[0]
+        return [k for k, t in enumerate(options) if t in ("Error", exc)]
+    return [k for k, t in enumerate(options) if norm(t) == norm(out)]
+
+
 def main():
-    """Radi sve cetiri provere iz opisa na vrhu fajla; vraca 0 samo ako je sve u redu."""
+    """Radi sve provere iz opisa na vrhu fajla; vraca 0 samo ako je sve u redu."""
     bad = []
-    n_code = n_quiz = n_concept = 0
+    n_code = n_quiz = n_manual = 0
 
-    for floor, items in tasks.CODE.items():
-        for i, (_text, expected, starter, solution) in enumerate(items):
-            level = 2 * i + 2
-            n_code += 1
-            out, err = run(solution)
-            if norm(out) != norm(expected):
-                bad.append(f"zadatak {floor}-{level}: resenje ispisuje {norm(out)!r}, ocekivano {expected!r} {err.strip()[-100:]}")
-            if norm(run(starter)[0]) == norm(expected):
-                bad.append(f"zadatak {floor}-{level}: pocetni kod sam prolazi proveru")
-
-    for floor, items in tasks.QUIZ.items():
-        for i, (code, options, answer) in enumerate(items):
-            level = 2 * i + 1
-            if "print(" not in code:  # konceptualno pitanje ili racun u komentaru: proveriti rucno
-                n_concept += 1
-                continue
-            n_quiz += 1
-            out, err = run(code)
-            hits = [k for k, t in enumerate(options) if norm(t) == norm(out)]
-            if not hits and err:
-                exc = err.strip().splitlines()[-1].split(":")[0]
-                hits = [k for k, t in enumerate(options) if exc in t]
-            if hits != [answer]:
-                bad.append(f"kviz {floor}-{level}: ispis {norm(out)!r}, opcije koje odgovaraju {hits}, oznaceno {answer}")
+    for floor in range(1, len(tasks.FLOORS) + 1):
+        levels = len(tasks.CODE.get(floor, [])) + len(tasks.QUIZ.get(floor, []))
+        if levels != 12:
+            bad.append(f"sprat {floor}: ima {levels} nivoa umesto 12")
+            continue
+        for level in range(1, 13):
+            t = tasks.get_task(floor, level)
+            if t["type"] == "code":
+                n_code += 1
+                out, err = run(t["solution"])
+                if norm(out) != norm(t["expected"]):
+                    bad.append(f"zadatak {floor}-{level}: resenje ispisuje {norm(out)!r}, "
+                               f"ocekivano {t['expected']!r} {err.strip()[-100:]}")
+                if norm(run(t["starter"])[0]) == norm(t["expected"]):
+                    bad.append(f"zadatak {floor}-{level}: pocetni kod sam prolazi proveru")
+            elif t["options"] is None:
+                n_quiz += 1
+                out, _err = run(t["code"])
+                if norm(out) != t["answer"]:
+                    bad.append(f"kviz {floor}-{level}: ispis {norm(out)!r}, upisano {t['answer']!r}")
+            else:
+                hits = right_options(t)
+                if hits is None:
+                    n_manual += 1
+                    continue
+                n_quiz += 1
+                if hits != t["answer"]:
+                    bad.append(f"kviz {floor}-{level}: tacni su {hits}, oznaceno {t['answer']}")
 
     # data.js
     sections = build_web_data.load_sections()
@@ -71,7 +94,7 @@ def main():
     if current != expected_js:
         bad.append("docs/data.js nije azuran: pokreni  python build_web_data.py")
 
-    print(f"zadaci: {n_code}, kvizovi sa ispisom: {n_quiz}, konceptualni (rucno): {n_concept}")
+    print(f"zadaci: {n_code}, provereni kvizovi: {n_quiz}, kvizovi bez koda (rucno): {n_manual}")
     for b in bad:
         print("GRESKA:", b)
     print("SVE U REDU" if not bad else f"{len(bad)} problema")

@@ -1,7 +1,7 @@
 """Crtanje hotela (piksel-art) i klikovi na spratove.
 
 Nema slika: zgrada, prozori, table i oblaci crtaju se pravougaonicima (QPainter).
-Svaki sprat je jedna lekcija (LESSONS se gradi iz SECTIONS u lectures.py).
+Svaki sprat je jedna lekcija (nazivi su u tasks.FLOORS).
 Sprat se racuna odozdo: prizemlje je sprat 1, a na ekranu se crta od vrha.
 """
 
@@ -16,20 +16,13 @@ from PySide6.QtWidgets import (
     QApplication, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
-from lectures import SECTIONS
 import progress
 import tasks
 
 BASE = Path(__file__).parent
 
 # ---- Podaci ----
-SKIP = {"ML_25_01_Uvod_1.html"}  # lekcije koje nemaju sprat
-LESSONS = [
-    title
-    for _, items in SECTIONS[1:]
-    for file, title in items
-    if file not in SKIP
-]
+LESSONS = tasks.FLOORS  # nazivi spratova, redom od prizemlja
 LEVELS = 12        # nivoa po spratu
 
 # ---- Boje ----
@@ -75,7 +68,7 @@ def floor_state(i):
 
 def all_done():
     """True kad su resena sva 12 nivoa na svim spratovima koji imaju zadatke (tada ide konfeti)."""
-    floors = [i for i in range(len(LESSONS)) if (i + 1) in tasks.QUIZ]
+    floors = [i for i in range(len(LESSONS)) if tasks.CODE.get(i + 1)]
     return bool(floors) and all(floor_done(i) for i in floors)
 
 

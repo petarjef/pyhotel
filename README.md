@@ -37,7 +37,8 @@ and `python verify_tasks.py` (checks every task and quiz). More in `documentatio
 
 ## Features
 
-- **Hotel:** every floor is a lesson, with 12 levels each (quizzes and coding tasks).
+- **Hotel:** 16 floors that follow the course, with 12 levels each. Floors 1-11 mix quizzes and
+  coding tasks. Floors 12-16 (NumPy, Matplotlib, Pandas, Monte Carlo, linear programming) are coding only.
 - **Code Lab:** a built-in Python editor backed by a Jupyter kernel.
 - **Lectures:** the course book, opened from its website ([dazdejkovic.github.io/OI_25_jb1](https://dazdejkovic.github.io/OI_25_jb1/OI_25_00_uvod.html)). It needs an internet connection.
 - **Monty Python:** an AI tutor that answers Python questions.

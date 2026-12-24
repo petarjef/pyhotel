@@ -1,7 +1,7 @@
 """Tab Lectures: korice knjige, spisak lekcija i citac.
 
-SECTIONS je spisak lekcija (grupa, [(fajl, naslov), ...]); iz njega se prave i spratovi
-hotela (hotel.py) i web verzija (build_web_data.py). Knjiga se cita ONLINE
+SECTIONS je spisak poglavlja knjige (grupa, [(fajl, naslov), ...]) za ovaj tab i za web
+verziju (build_web_data.py). Spratovi hotela su odvojeni, u tasks.FLOORS. Knjiga se cita ONLINE
 (BOOK_BASE), nije u repozitorijumu.
 """
 

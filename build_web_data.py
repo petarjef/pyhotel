@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 
 BASE = Path(__file__).parent
-SKIP = {"ML_25_01_Uvod_1.html"}  # isto kao u hotel.py
 
 
 def load_tasks():
@@ -33,12 +32,12 @@ def load_sections():
 
 def build_js(t, sections):
     """Vraca tekst docs/data.js (bez resenja zadataka)."""
-    lessons = [title for _, items in sections[1:] for f, title in items if f not in SKIP]
+    lessons = t.FLOORS
 
-    quiz = {str(k): [{"code": c, "options": o, "answer": a} for c, o, a in v]
-            for k, v in t.QUIZ.items()}
+    quiz = {str(k): [{"question": q["question"], "code": q["code"], "options": q["options"],
+                      "answer": q["answer"]} for q in v] for k, v in t.QUIZ.items()}
     # resenja se ne ukljucuju u web verziju
-    code = {str(k): [{"text": x, "expected": e, "starter": s} for x, e, s, _sol in v]
+    code = {str(k): [{x: z[x] for x in ("text", "expected", "starter")} for z in v]
             for k, v in t.CODE.items()}
     topics = [{"title": name, "items": [{"file": f, "title": title} for f, title in items]}
               for name, items in sections]
@@ -54,7 +53,7 @@ def main():
     sections = load_sections()
     out = build_js(t, sections)
     (BASE / "docs" / "data.js").write_text(out, encoding="utf-8")
-    n_lessons = sum(len(items) for _, items in sections[1:]) - 1
+    n_lessons = len(t.FLOORS)
     print(f"docs/data.js: {n_lessons} spratova, {sum(map(len, t.QUIZ.values()))} kviz pitanja, "
           f"{sum(map(len, t.CODE.values()))} zadataka za kod")
 

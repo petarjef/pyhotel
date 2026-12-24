@@ -15,8 +15,9 @@ const store = {
 
 /* ---------------- progres ---------------- */
 const progress = {
-  solved: new Set(store.get("pyhotel.solved", [])),
-  mark(f, l) { this.solved.add(`${f}-${l}`); store.set("pyhotel.solved", [...this.solved].sort()); },
+  // v2: spratovi su prenumerisani, pa se stari napredak ne racuna
+  solved: new Set(store.get("pyhotel.solved.v2", [])),
+  mark(f, l) { this.solved.add(`${f}-${l}`); store.set("pyhotel.solved.v2", [...this.solved].sort()); },
   is(f, l) { return this.solved.has(`${f}-${l}`); },
   doneCount(f) { let n = 0; while (n < LEVELS && this.is(f, n + 1)) n++; return n; },
 };
@@ -93,7 +94,7 @@ const hotel = (() => {
 
   const fr = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h)); };
   const floorDone = (i) => progress.doneCount(i + 1) >= LEVELS;
-  const allDone = () => { const f = Object.keys(QUIZ).map((k) => +k - 1); return f.length > 0 && f.every(floorDone); };
+  const allDone = () => { const f = Object.keys(CODE).map((k) => +k - 1); return f.length > 0 && f.every(floorDone); };
   const floorState = (i) => floorDone(i) ? "done" : (UNLOCK_ALL || [...Array(i).keys()].every(floorDone) ? "cur" : "locked");
 
   function setup() {
@@ -261,10 +262,11 @@ const hotel = (() => {
 let cur = { floor: 1, level: 1, from: "levels" };
 
 function getTask(f, l) {
-  if (!QUIZ[f] || l < 1 || l > LEVELS) return null;
-  if (l % 2 === 1) { const q = QUIZ[f][(l - 1) / 2]; return q && { type: "quiz", ...q }; }
-  const c = CODE[f] && CODE[f][l / 2 - 1];
-  return c && { type: "code", ...c };
+  if (!CODE[f] || l < 1 || l > LEVELS) return null;
+  if (!QUIZ[f]) { const c = CODE[f][l - 1]; return c && { type: "code", ...c }; }   // sprat bez kviza
+  const i = Math.floor((l - 1) / 2);
+  if (l % 2 === 1) return QUIZ[f][i] && { type: "quiz", ...QUIZ[f][i] };
+  return CODE[f][i] && { type: "code", ...CODE[f][i] };
 }
 
 function openFloor(n) {
@@ -277,7 +279,7 @@ function showLevels() {
   $("levelsTitle").textContent = `Floor ${n}: ${LESSONS[n - 1]}`;
   const grid = $("levelsGrid");
   grid.innerHTML = "";
-  if (!QUIZ[n]) { grid.innerHTML = '<p class="note">Zadaci za ovaj sprat stizu uskoro.</p>'; }
+  if (!CODE[n]) { grid.innerHTML = '<p class="note">Zadaci za ovaj sprat stizu uskoro.</p>'; }
   else for (let l = 1; l <= LEVELS; l++) {
     const st = progress.is(n, l) ? "done" : (l === done + 1 ? "cur" : "locked");
     const b = document.createElement("button");
@@ -297,25 +299,52 @@ function openLevel(f, l) {
   if (t.type === "quiz") loadQuiz(title, t); else loadTask(`${title}  (${LESSONS[f - 1]})\n${t.text}`, t);
 }
 
-let quizDone = false;
+// Ukucan odgovor: visak razmaka i vrsta navodnika nisu bitni (isto kao norm_answer u play.py)
+function normAnswer(s) {
+  return s.replace(/"/g, "'").trim().replace(/\s+/g, " ").replace(/\s*([,()[\]{}])\s*/g, "$1");
+}
+
+// Tri vrste pitanja: jedan tacan (klik), vise tacnih (oznaci pa PROVERI), kucanje odgovora
 function loadQuiz(title, t) {
-  quizDone = false;
+  let done = false;
+  const typed = t.options === null, multi = !typed && t.answer.length > 1;
+  const box = $("quizOpts"), inp = $("quizInput"), check = $("quizCheck"), msg = $("quizMsg");
   $("quizTitle").textContent = title;
-  $("quizCode").textContent = t.code;
-  $("quizMsg").textContent = ""; $("quizNext").hidden = true;
-  const box = $("quizOpts"); box.innerHTML = "";
-  t.options.forEach((o, k) => {
+  $("quizQuestion").textContent = t.question;
+  $("quizCode").textContent = t.code; $("quizCode").hidden = !t.code;
+  msg.textContent = ""; $("quizNext").hidden = true;
+  inp.hidden = !typed; inp.value = ""; inp.readOnly = false;
+  check.hidden = !(typed || multi);
+  box.innerHTML = "";
+
+  const wrong = () => { msg.textContent = "Netačno, probaj ponovo."; };
+  const finish = () => {
+    done = true; msg.textContent = "TAČNO!"; check.hidden = true; $("quizNext").hidden = false;
+    progress.mark(cur.floor, cur.level);
+  };
+  (t.options || []).forEach((o, k) => {
     const b = document.createElement("button");
     b.textContent = o;
+    if (multi) b.setAttribute("aria-pressed", "false");
     b.onclick = () => {
-      if (quizDone) return;
-      if (k === t.answer) {
-        quizDone = true; b.classList.add("ok"); $("quizMsg").textContent = "TACNO!"; $("quizNext").hidden = false;
-        progress.mark(cur.floor, cur.level);
-      } else { b.classList.add("bad"); b.disabled = true; $("quizMsg").textContent = "Netacno, probaj ponovo."; }
+      if (done) return;
+      if (multi) b.setAttribute("aria-pressed", String(b.classList.toggle("sel")));
+      else if (t.answer.includes(k)) { b.classList.add("ok"); finish(); }
+      else { b.classList.add("bad"); b.disabled = true; wrong(); }
     };
     box.appendChild(b);
   });
+  check.onclick = () => {
+    if (done) return;
+    const btns = [...box.children];
+    const ok = typed ? normAnswer(inp.value) === normAnswer(t.answer)
+      : btns.every((b, k) => b.classList.contains("sel") === t.answer.includes(k));
+    if (!ok) return wrong();
+    btns.forEach((b) => { if (b.classList.contains("sel")) b.classList.add("ok"); });
+    inp.readOnly = true;
+    finish();
+  };
+  inp.onkeydown = (e) => { if (e.key === "Enter") check.onclick(); };
   showView("play", "v-quiz");
 }
 $("quizBack").onclick = showLevels;
@@ -384,11 +413,11 @@ const lab = (() => {
     checking = false; setRunning(false);
     if (!wasChecking || expected === null) return;
     if (sameOutput(captured, expected)) {
-      out.textContent += "\n>>> TACNO!";
+      out.textContent += "\n>>> TAČNO!";
       $("labNext").hidden = false;
       progress.mark(cur.floor, cur.level);
     } else {
-      out.textContent += "\n>>> JOS NE. Trazeni output:\n" + expected;
+      out.textContent += "\n>>> JOŠ NE. Traženi output:\n" + expected;
     }
   }
 

@@ -8,12 +8,13 @@ from pathlib import Path
 
 FILE = Path(__file__).parent / "progress.json"
 LEVELS = 12
+KEY = "solved_v2"  # spratovi su prenumerisani; stari napredak ostaje pod kljucem "solved"
 
 
 def _load():
     """Cita progress.json i vraca skup resenih nivoa; ako fajla nema ili je ostecen, vraca prazan skup."""
     try:
-        return set(json.loads(FILE.read_text(encoding="utf-8"))["solved"])
+        return set(json.loads(FILE.read_text(encoding="utf-8"))[KEY])
     except Exception:
         return set()
 
@@ -26,7 +27,12 @@ def mark(floor, level):
     """Oznaci nivo kao resen i odmah upisi ceo skup u progress.json."""
     _solved.add(f"{floor}-{level}")
     try:
-        FILE.write_text(json.dumps({"solved": sorted(_solved)}), encoding="utf-8")
+        try:
+            data = json.loads(FILE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {}
+        data[KEY] = sorted(_solved)
+        FILE.write_text(json.dumps(data), encoding="utf-8")
     except OSError:
         pass  # nema prava pisanja: progres ostaje u memoriji do zatvaranja igre
 
