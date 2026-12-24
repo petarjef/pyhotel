@@ -5,18 +5,17 @@ one floor per lesson, by solving quizzes and writing real code.
 
 ## How the code editor works
 
-Every run starts clean: only the code that is in the editor counts. If you write
-`x = 5`, run it, delete it and then run `print(x)`, you get a `NameError`. This is
-the same in the Code Lab and in the coding levels. **STOP** interrupts a program
-that is still running, and **RESET** restarts Python.
+**RUN** runs the code that is in the editor. Nothing is left over from earlier
+runs, so code you have deleted no longer has any effect. **STOP** interrupts a
+program that is still running, and **RESET** restarts Python.
 
 In the coding levels, **CHECK** runs your code and compares its output with the
 expected one. If they differ, the expected output is shown under yours.
 
-To keep variables between runs, open the **NOTEBOOK** from the Code Lab. It has
-cells that share memory, as in Jupyter, so `np.random.seed(1)` can sit in its own
-cell and run once. **RESET** clears its variables (in the browser, **STOP** does too).
-Cells are kept until you close the game or reload the page.
+The **NOTEBOOK**, opened from the Code Lab, has cells that share memory, as in
+Jupyter. Variables stay until you press **RESET**, so `np.random.seed(1)` can sit
+in its own cell and run once. In the browser, **STOP** clears them too. The cells
+themselves are kept until you close the game or reload the page.
 
 ## Play
 
