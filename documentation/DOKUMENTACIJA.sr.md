@@ -108,7 +108,7 @@ Fajlovi koje aplikacija pravi u toku rada (nisu u repou, vidi `.gitignore`): `pr
    progress.py ─► progress.json
 ```
 
-`PlayPage` je **upravljač ekrana**: drži 4 ekrana u `QStackedWidget`‑u i prebacuje se signalima (Qt *signal/slot* mehanizam).
+`PlayPage` je **upravljač ekrana**: drži 5 ekrana u `QStackedWidget`‑u (peti, idx 4, je `Notebook` iz `cells.py`) i prebacuje se signalima (Qt *signal/slot* mehanizam).
 
 ### 4.2 Tok podataka (jedan izvor istine)
 
@@ -207,7 +207,7 @@ Klase:
 2. Dok kernel šalje ispis, `_write()` (pregazena metoda) dodaje tekst i u `captured` i na ekran.
 3. Kad kernel javi da je završio (`_set_running(False)`), poredi se `_norm(captured)` sa `_norm(expected)`.
 4. `same_output` prvo poredi `_norm` verzije (uklanja razmake na kraju linija i prazne linije na početku/kraju), a zatim i verzije u kojima su brojevi svedeni na kanonski oblik (`_canon_nums`): `20` i `20.0` se smatraju istim. Isto pravilo ima i web (`LENIENT_NUMBERS`).
-5. Poklapanje → „>>> TAČNO!“, prikaži NEXT, emituj `solved`. Inače → „>>> JOŠ NE. Traženi output: …“.
+5. `_show_result(ok)`: poklapanje → zelena traka „TAČNO!“ sa NEXT, emituj `solved`. Inače → crvena traka „JOŠ NE.“ i traženi ispis ispod igračevog.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` otvara sledeći nivo, ili vraća na listu nivoa posle 12.
 
@@ -354,7 +354,7 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 4. `get_task(1,2)` vraća zadatak „Izračunaj 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) na 4 decimale“; `TaskLab.load_task` postavlja `expected`.
 5. Igrač upiše `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` i klikne CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; kernel ispisuje; `_poll` skuplja `stream` poruke u `captured`.
-7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)` → „>>> TAČNO!“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
+7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)` → zelena traka „TAČNO!“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
 8. Značka na tabli sprata postaje `2/12`.
 
 ---

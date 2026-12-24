@@ -108,7 +108,7 @@ Files created at run time (not in the repo, see `.gitignore`): `progress.json`, 
    progress.py ─► progress.json
 ```
 
-`PlayPage` is the **screen manager**: it holds 4 screens in a `QStackedWidget` and switches between them using signals (Qt *signal/slot* mechanism).
+`PlayPage` is the **screen manager**: it holds 5 screens in a `QStackedWidget` (the fifth, idx 4, is `Notebook` from `cells.py`) and switches between them using signals (Qt *signal/slot* mechanism).
 
 ### 4.2 Data flow (single source of truth)
 
@@ -207,7 +207,7 @@ Classes:
 2. While the kernel streams output, the overridden `_write()` appends the text both to `captured` and to the screen.
 3. When the kernel reports it is done (`_set_running(False)`), `_norm(captured)` is compared with `_norm(expected)`.
 4. `same_output` first compares the `_norm` versions (strips trailing spaces from lines and blank lines at the start/end) and then versions where numbers are reduced to a canonical form (`_canon_nums`): `20` and `20.0` count as equal. The web uses the same rule (`LENIENT_NUMBERS`).
-5. Match → ">>> TAČNO!", show NEXT, emit `solved`. Otherwise → ">>> JOŠ NE. Traženi output: …".
+5. `_show_result(ok)`: a match → green "TAČNO!" bar with NEXT, emit `solved`. Otherwise → red "JOŠ NE." bar and the expected output under the player's.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` opens the next level, or returns to the level list after level 12.
 
@@ -354,7 +354,7 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 4. `get_task(1,2)` returns the task "compute 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) to 4 decimals"; `TaskLab.load_task` sets `expected`.
 5. The player types `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` and clicks CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; the kernel prints; `_poll` collects `stream` messages into `captured`.
-7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)` → ">>> TAČNO!", `solved` → `progress.mark(1,2)`, NEXT shown.
+7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)` → green "TAČNO!" bar, `solved` → `progress.mark(1,2)`, NEXT shown.
 8. The badge on the floor plate becomes `2/12`.
 
 ---
