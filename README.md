@@ -10,6 +10,9 @@ Every run starts clean: only the code that is in the editor counts. If you write
 the same in the Code Lab and in the coding levels. **STOP** interrupts a program
 that is still running, and **RESET** restarts Python.
 
+In the coding levels, **CHECK** runs your code and compares its output with the
+expected one. If they differ, the expected output is shown under yours.
+
 To keep variables between runs, open the **NOTEBOOK** from the Code Lab. It has
 cells that share memory, as in Jupyter, so `np.random.seed(1)` can sit in its own
 cell and run once. **RESET** clears its variables (in the browser, **STOP** does too).
@@ -20,14 +23,17 @@ Cells are kept until you close the game or reload the page.
 | Platform | How |
 | --- | --- |
 | Browser (any device) | [petarjef.github.io/pyhotel](https://petarjef.github.io/pyhotel/) |
-| Windows | Download `PythonHotel_Setup.exe` from the [latest release](https://github.com/petarjef/pyhotel/releases) |
+| Windows | Download `PythonHotel_Setup.exe` from the [latest release](https://github.com/petarjef/pyhotel/releases/latest) |
 
-The Windows installer downloads Python and everything else it needs, so the
-first installation takes a few minutes and needs an internet connection.
+The Windows installer downloads the libraries, and Python too if you don't have
+3.12, 3.13 or 3.14, so the first installation takes a few minutes and needs an
+internet connection.
 Windows may show a "protected your PC" warning because the installer is not
 signed. Click **More info**, then **Run anyway**.
 
 ## Run from source
+
+You need Python 3.12 or newer.
 
 ```bash
 python -m venv .venv
@@ -36,14 +42,14 @@ pip install -r requirements.txt
 python main.py
 ```
 
-After editing `tasks.py` run `python build_web_data.py` (updates the web version)
+After editing `tasks.py` or `lectures.py` run `python build_web_data.py` (updates the web version)
 and `python verify_tasks.py` (checks every task and quiz). More in `documentation/`.
 
 ## Features
 
 - **Hotel:** 16 floors that follow the course, with 12 levels each. Floors 1-11 mix quizzes and
   coding tasks. Floors 12-16 (NumPy, Matplotlib, Pandas, Monte Carlo, linear programming) are coding only.
-- **Code Lab:** a built-in Python editor backed by a Jupyter kernel.
+- **Code Lab:** a built-in Python editor with line numbers and syntax colours. It runs on a Jupyter kernel on Windows and on Pyodide in the browser.
 - **Notebook:** cells with shared memory, opened from the Code Lab.
 - **Lectures:** the course book, opened from its website ([dazdejkovic.github.io/OI_25_jb1](https://dazdejkovic.github.io/OI_25_jb1/OI_25_00_uvod.html)). It needs an internet connection.
 - **Monty Python:** an AI tutor that answers Python questions.
@@ -52,14 +58,15 @@ and `python verify_tasks.py` (checks every task and quiz). More in `documentatio
 
 ## Browser version
 
-Nothing to install, it runs in your browser. The first time you run code, the page loads Python, which takes a few seconds. The first time you use NumPy, Pandas, SciPy or scikit-learn, those libraries are loaded as well, which can take longer on a slow connection. After that it is quick. If your code uses `input()`, type the answers in the box under the editor, one per line. Your progress is saved in your browser, and the Gemini key for the AI tutor stays in your browser too.
+Nothing to install, it runs in your browser. The first time you run code, the page loads Python, which takes a few seconds. The first time you use NumPy, Matplotlib, Pandas, SciPy or scikit-learn, those libraries are loaded as well, which can take longer on a slow connection. After that it is quick. If your code uses `input()`, type the answers in the box under the editor, one per line. Your progress is saved in your browser, and the Gemini key for the AI tutor stays in your browser too.
 
 ## Monty Python (AI tutor)
 
 Open **Help AI**, press **ACCOUNT**, then **GET KEY** to create a free Gemini
 API key at Google AI Studio, and paste it in. The free tier has usage limits
 and may not be available in every region. The key is stored only on your
-computer, in `settings.json`, which is not part of this repository.
+computer: in `settings.json` in the desktop version, which is not part of this
+repository, and in the browser's storage in the web version.
 
 ## Course material
 
