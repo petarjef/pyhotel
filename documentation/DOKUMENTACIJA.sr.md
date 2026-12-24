@@ -58,11 +58,12 @@ pyhotel/
 ├── cells.py            ← Notebook: ćelije sa zajedničkom memorijom
 ├── highlight.py        ← boje za Python kod u editorima
 ├── tasks.py            ← SVI podaci: spratovi, 66 kviz pitanja, 126 zadataka (+ rešenja)
+├── checks.py           ← skriveni primeri za CHECK i kod koji ih izvršava
 ├── progress.py         ← čuvanje rešenih nivoa u progress.json, izvoz i uvoz
 ├── storage.py          ← čuvanje koda (lab.json) i kopija CSV fajlova (files/)
 ├── ai.py               ← čet sa Gemini AI tutorom + stranica ACCOUNT
 ├── lectures.py         ← spisak poglavlja knjige (SECTIONS) + čitač
-├── build_web_data.py   ← generiše docs/data.js iz tasks.py + lectures.py
+├── build_web_data.py   ← generiše docs/data.js iz tasks.py, checks.py i lectures.py
 ├── make_release.py     ← priprema fascikle release/app za instaler
 ├── requirements.txt    ← biblioteke (fiksirane verzije)
 ├── verify_tasks.py     ← automatska provera svih zadataka, kvizova i data.js
@@ -147,6 +148,16 @@ CODE[sprat] = [ zadatak(tekst, pocetni, resenje, ocekivano), ... ] # 6 stavki, a
 
 Polja `cilj` i `linija` služe samo za `verify_tasks.py`: kažu da su ponuđeni odgovori izrazi, odnosno linije koda koje treba izvršiti.
 
+**Skriveni primeri – `checks.py`.** `CHECKS[(sprat, nivo)]` je lista primera, po uzoru na ćelije za proveru sa vežbi. Ima ih 235, na 105 od 126 zadataka. Tri vrste:
+
+| Vrsta | Šta radi |
+|---|---|
+| `podaci(n="274", ispis=...)` | početnoj promenljivoj `n` zameni vrednost i ponovo pusti ceo kod |
+| `poziv("kusur(1, 10000)", ispis=...)` | pusti kod, pa pozove funkciju igrača sa drugim argumentima |
+| `stanje(opis, izraz, ispis=...)` | pusti kod, pa izračuna izraz, npr. visine nacrtanih stubića |
+
+Bez primera je 21 zadatak u kome nema podataka koji bi se zamenili. `CHECKER` je Python kod koji izvršava primere. Isti tekst koriste desktop i web (preko `data.js`).
+
 `get_task(floor, level)`:
 - sprat **sa** kvizom: neparan nivo → `QUIZ[floor][(level-1)//2]`, paran nivo → `CODE[floor][(level-1)//2]`
 - sprat **bez** kviza: `CODE[floor][level-1]`
@@ -181,6 +192,7 @@ Spisak poglavlja knjige (`SECTIONS` u `lectures.py`) je odvojen i koristi se sam
 - `paintEvent` crta krov, bilbord, spratove, table sa nazivom, prizemlje. **Optimizacija**: crta samo spratove koji se vide (`ev.rect()`).
 - Sprat se crta od vrha: red `r` odgovara sprat‑indeksu `n-1-r` (najviši sprat je poslednja lekcija, prizemlje je sprat 1).
 - Svaki sprat se crta pravougaonicima (`fr()` = fillRect): cigle, tri prozora, tabla `"N. Naziv lekcije"` (skraćena `elidedText` ako je predugačka) i značka `n/12`.
+- `_paint_pet`: pas ili mačka na tabli poslednjeg završenog sprata (svih 12 nivoa). Bira ih `progress.mark` (50/50), a crtaju se iz mape znakova `PETS`.
 - `_paint_case`: koferi EXPORT PROGRESS i IMPORT PROGRESS pored vrata; klik emituje `case_clicked`.
 - `floor_state(i)` → `"done"` (zeleno), `"cur"` (žuto) ili `"locked"` (sivo). Zbog `UNLOCK_ALL = True` **svi spratovi su otključani** (namerno). Sprat je „done“ kad su rešena svih 12 nivoa.
 - **Konfeti**: kad su svi spratovi završeni (`all_done()`), na svakih 85 „tikova“ (~5 s) iz bilborda izlazi 48 čestica; svaka ima brzinu i „gravitaciju“ (`c[3] += 0.35`).
@@ -213,7 +225,10 @@ Klase:
 2. Dok kernel šalje ispis, `_write()` (pregazena metoda) dodaje tekst i u `captured` i na ekran.
 3. Kad kernel javi da je završio (`_set_running(False)`), poredi se `_norm(captured)` sa `_norm(expected)`.
 4. `same_output` prvo poredi `_norm` verzije (uklanja razmake na kraju linija i prazne linije na početku/kraju), a zatim i verzije u kojima su brojevi svedeni na kanonski oblik (`_canon_nums`): `20` i `20.0` se smatraju istim. Isto pravilo ima i web (`LENIENT_NUMBERS`).
-5. `_show_result(ok)`: rezultat piše u traci ISPIS. Poklapanje → zeleno „Tačno“ i NEXT, emituj `solved`. Inače → crveno „Netačno“ i traženi ispis ispod igračevog.
+5. Ako se ispis ne poklapa → `_show_result(False)`: crveno „Netačno“ i traženi ispis ispod igračevog.
+6. Ako se poklapa, a zadatak ima skrivene primere, kernel dobija drugi program (`checks.program`). On sintaksnim stablom (`ast`) zameni prvu dodelu početne promenljive, pusti kod na svakom primeru i vrati ispise kao JSON. Igrač taj ispis ne vidi (`hidden`).
+7. `_judge(text)` poredi rezultate. Prvi primer koji ne prolazi se prikaže: koji su podaci, šta je dobijeno i šta se traži. Ako u kodu nema početnog reda sa podacima, piše koji red treba vratiti.
+8. Kad sve prođe → `_pass()`: zeleno „Tačno“ i NEXT, emituj `solved`.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` otvara sledeći nivo, ili vraća na listu nivoa posle 12.
 
@@ -245,12 +260,14 @@ Klase:
 
 **Zašto kernel, a ne `exec()`/`subprocess`?** Kernel ostaje upaljen, pa se NumPy i Matplotlib učitavaju samo jednom; pre svakog pokretanja `CLEAR_VARS` tiho briše promenljive, pa svako kreće od prazne memorije. Korisnički kod ne može da sruši samu igru jer radi u drugom procesu.
 
+**Granica ispisa (`LIMIT`)** – posle 5000 redova ili 100 000 znakova kernel sam prekida program. Bez toga beskonačna petlja sa `print` zatrpa red poruka, pa ni STOP ne reaguje.
+
 **Čuvanje (`storage.py`)** – kod iz slobodnog laba i ćelije upisuju se u `lab.json` pola sekunde posle poslednje izmene i pri izlasku. Kod započetih zadataka se ne čuva. `+ CSV` kopira fajl u `files/`, a to je i radna fascikla kernela, pa je dovoljno `pd.read_csv("ime.csv")`. × briše samo kopiju. `EXPORT` pravi `.py` iz laba, odnosno `.ipynb` iz notebook‑a. Svaki export pita gde da sačuva fajl i ispiše punu putanju. Prozor kreće iz Dokumenata, a posle iz poslednje izabrane fascikle (`export_path`, `exported`).
 
 **Notebook (`cells.py`)** – bira se prekidačem CODE LAB / NOTEBOOK gore desno (`_add_modes`). BACK iz oba vodi u hotel, a vrata u prizemlju pamte poslednji izbor. Kod iz slobodnog laba ostaje i kad se u međuvremenu otvori zadatak. `Notebook` nasleđuje `CodeLab`, ali ima svoj kernel i ne poziva `CLEAR_VARS`, pa ćelije dele memoriju do RESET‑a. Ćelije čekaju u redu (`queue`) i izvršavaju se jedna po jedna; posle greške ostale se ne pokreću. `Shift+Enter` pokreće ćeliju i prelazi na sledeću.
 
 ### 6.5 `progress.py`
-- Rešeni nivoi se čuvaju pod ključem `solved_v2` (novi raspored od 16 spratova); u browseru je to `pyhotel.solved.v2`.
+- Rešeni nivoi se čuvaju pod ključem `solved_v2` (novi raspored od 16 spratova); u browseru je to `pyhotel.solved.v2`. Ljubimac (sprat i vrsta) je pod ključem `pet`, odnosno `pyhotel.pet`, i ne ulazi u izvoz.
 - `_solved` je skup stringova `"sprat-nivo"` (npr. `"3-5"`), učitan iz `progress.json` pri uvozu.
 - `mark(f, l)` dodaje i odmah upisuje celu datoteku.
 - `export_text()` i `import_text()` koriste isti format kao web: `{"app": "pyhotel", "solved": ["1-1", ...]}`. Uvoz odbija druge fajlove, preskače nepostojeće nivoe i samo dodaje, pa se napredak ne može izgubiti.
@@ -310,7 +327,8 @@ Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka s
 5. Biblioteke: `loadPackagesFromImports(kod)` sam pronađe i učita `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`.
 6. **Grafikoni**: `__grab_figs()` svaku otvorenu matplotlib figuru sačuva kao PNG (base64) i pošalje stranici koja ih prikaže.
 7. **STOP / RESET**: Pyodide se ne može prekinuti iznutra, pa se **ceo Worker ubije (`terminate`) i napravi nov**. Svako pokretanje dobija nov, prazan `__main__` modul, pa promenljive iz prošlog ne ostaju.
-8. **CSV fajlovi**: pre svakog pokretanja `syncFiles` upiše nove fajlove u `/home/pyodide/`, a uklonjene obriše. Zadaci ne dobijaju fajlove.
+8. **Granica ispisa**: posle 5000 redova ili 100 000 znakova `_Out` baca `_TooMuch` i program staje sa porukom, jer je to obično beskonačna petlja. Stranica ispis dodaje u grupama na 30 ms (`outBuffer`).
+9. **CSV fajlovi**: pre svakog pokretanja `syncFiles` upiše nove fajlove u `/home/pyodide/`, a uklonjene obriše. Zadaci ne dobijaju fajlove.
 
 Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `done`, `fatal`.
 
@@ -347,7 +365,7 @@ Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `d
    - Inno Setup kompajlira `installer.iss`: instalira u `%LOCALAPPDATA%\PythonHotel` (bez admin prava), traži Python 3.12–3.14 u registru, a ako ga nema, **skida Python 3.12.10**; pravi `.venv`, radi `pip install -r requirements.txt`; pravi prečice koje pokreću `pythonw.exe main.py`.
 
 ### Provera zadataka
-`python verify_tasks.py` izvršava sva rešenja, proverava da početni kod sam ne prolazi, da kviz odgovori odgovaraju stvarnom ispisu, da crteži rade i da je `docs/data.js` ažuran. Pokreni ga posle svake izmene `tasks.py`.
+`python verify_tasks.py` izvršava sva rešenja, proverava da početni kod sam ne prolazi, da rešenje prolazi skrivene primere, a običan `print(rezultat)` ne, da kviz odgovori odgovaraju stvarnom ispisu, da crteži rade i da je `docs/data.js` ažuran. Pokreni ga posle svake izmene `tasks.py` ili `checks.py`.
 
 ### Pokretanje iz izvornog koda (razvoj)
 ```bash
@@ -368,7 +386,7 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 4. `get_task(1,2)` vraća zadatak „Izračunaj 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) na 4 decimale“; `TaskLab.load_task` postavlja `expected`.
 5. Igrač upiše `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` i klikne CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; kernel ispisuje; `_poll` skuplja `stream` poruke u `captured`.
-7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)` → „Tačno“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
+7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)`; ovaj zadatak nema skrivene primere → „Tačno“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
 8. Značka na tabli sprata postaje `2/12`.
 
 ---
@@ -379,7 +397,7 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 Kod igrača radi u odvojenom procesu: ne može da sruši igru, može da se prekine (STOP) i restartuje (RESET), a svako pokretanje kreće bez promenljivih iz prošlog.
 
 **Kako igra zna da je zadatak tačno rešen?**
-Hvata ispis kernela (`stream` poruke), normalizuje ga (`_norm`) i poredi sa očekivanim ispisom. Ne proverava *kako* je rešeno, samo *šta* se ispisuje.
+Hvata ispis kernela (`stream` poruke), normalizuje ga (`_norm`) i poredi sa očekivanim ispisom. Zatim na 105 zadataka isti kod pusti na skrivenim primerima (`checks.py`), pa rezultat ne može samo da se prepiše. Ne proverava *kako* je rešeno, samo da li su rezultati tačni.
 
 **Zašto su zadaci u jednom fajlu, a web ima `data.js`?**
 Jedan izvor istine sprečava neslaganje. `build_web_data.py` pravi `data.js` i izbacuje rešenja.

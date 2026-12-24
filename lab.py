@@ -31,6 +31,45 @@ KERNEL_ARGS = ["--IPKernelApp.exec_lines=__import__('logging').getLogger('matplo
 
 # Izvrsava se tiho pre svakog pokretanja: brise promenljive iz proslog, da obrisan kod ne utice na nov.
 # Kernel ostaje upaljen, pa se biblioteke ne ucitavaju ponovo (isto radi _run u docs/pyworker.js).
+# Beskonacna petlja sa print-om zatrpa red poruka, pa ni STOP ne stigne na red. Zato kernel sam
+# zaustavlja program posle granice (isto kao _Out u docs/pyworker.js).
+LIMIT = '''
+import sys
+MAX_LINES, MAX_CHARS = 5000, 100000
+
+class TooMuchOutput(BaseException):
+    pass
+
+used = {}
+def start(*args):
+    # postavlja se pre svake celije, jer noviji IPython posle nje vraca stari write
+    used.update(lines=0, chars=0, stopped=False)
+    for stream in (sys.stdout, sys.stderr):
+        if not hasattr(stream.write, "is_limited"):
+            stream.write = limited(stream.write)
+
+def limited(write):
+    def f(s):
+        if used["stopped"]:
+            raise TooMuchOutput
+        count = s.count("\\n")
+        used["lines"] += count
+        used["chars"] += len(s)
+        if used["lines"] > MAX_LINES or used["chars"] > MAX_CHARS:
+            used["stopped"] = True
+            s = s[:len(s) - max(0, used["chars"] - MAX_CHARS)]      # prikazi deo koji staje
+            s = "\\n".join(s.split("\\n")[:MAX_LINES - used["lines"] + count])
+            write(f"{s}\\n[Program je zaustavljen: previše ispisa. Granica je {MAX_LINES} redova ili "
+                  f"{MAX_CHARS} znakova. Ako petlja nema kraj, ispravi je. Ako je tabela velika, ispiši deo, npr. df.head().]\\n")
+            raise TooMuchOutput
+        return write(s)
+    f.is_limited = True
+    return f
+
+get_ipython().events.register("pre_run_cell", start)
+'''
+SET_LIMIT = f"exec({LIMIT!r}, {{'get_ipython': get_ipython}})"
+
 CLEAR_VARS = "__import__('IPython').get_ipython().reset(new_session=False)"
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -434,6 +473,7 @@ class CodeLab(QWidget):
             if app is not None:
                 app.aboutToQuit.connect(self.shutdown)
                 self._quit_hooked = True
+        self.kc.execute(SET_LIMIT, silent=True)
         # tek kad kernel radi: citaj njegove poruke na svakih 40 ms
         self.timer.start(40)
         return True
@@ -481,6 +521,7 @@ class CodeLab(QWidget):
         try:
             self.km.restart_kernel(now=True)
             self.kc.wait_for_ready(timeout=60)
+            self.kc.execute(SET_LIMIT, silent=True)
         except Exception as ex:
             self.out.setPlainText(f"Restart failed: {ex}\nPokusavam ponovo da pokrenem kernel...")
             self.shutdown()
@@ -541,7 +582,7 @@ class CodeLab(QWidget):
                 self._show_image(data["image/png"])
             elif data.get("text/plain"):
                 self._write(data["text/plain"] + "\n")
-        elif t == "error":
+        elif t == "error" and c["ename"] != "TooMuchOutput":   # za granicu je poruka vec ispisana
             # traceback dolazi sa ANSI bojama; one se uklanjaju regexom
             self._write(ANSI.sub("", "\n".join(c["traceback"])) + "\n")
         # idle znaci da je kernel zavrsio; iopub je uredjen, pa je sav ispis stigao pre ove poruke

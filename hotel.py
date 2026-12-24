@@ -43,6 +43,43 @@ TOP, ANT_H, SIGN_H, SIGN_W, ROOF_H, LOBBY_H = 100, 22, 62, 190, 20, 112
 STARS = [(20, 30, 2), (90, 80, 2), (160, 20, 3), (60, 140, 2), (210, 110, 2)]
 # kofer: x, boja, svetla ivica, boja strelice
 CASES = {"EXPORT": (20, "#8a5a2b", "#b57a3f", "#6bd16b"), "IMPORT": (210, "#2f6f8f", "#4f97b8", "#ffd43b")}
+# ljubimac na tabli poslednjeg zavrsenog sprata: telo, dva polozaja repa i boje; jedan znak je 2x2 piksela
+PETS = {
+    "cat": ([
+        "..D......D..",
+        ".DaD....DaD.",
+        ".DpaDDDDapD.",
+        ".DaaaaaaaaD.",
+        ".DaeaaaaeaD.",
+        ".DaaappaaaD.",
+        "..DawwwwaD..",
+        "..DDaaaaDD..",
+        ".DaaaaaaaaD.",
+        ".DaabaabaaD.",
+        ".DaaaaaaaaD.",
+        ".DawwDDwwaD.",
+        "..DDDDDDDD..",
+    ],
+            [[".DD.", "DaaD", ".DaD", ".DaD", "DaaD", "aaD.", "DD.."], ["DD..", "aaD.", "DaaD", ".DaD", "DaaD", "aaD.", "DD.."]],
+            {"D": "#0d1828", "a": "#aab3c2", "b": "#7c8698", "w": "#ffffff", "p": "#ff9db5", "e": "#2f8f4e"}),
+    "dog": ([
+        "...DDDDDD...",
+        ".DDaaaaaaDD.",
+        "DbbaaaaaabbD",
+        "DbbaeaaeabbD",
+        "DbbaaaaaabbD",
+        "DbDawDDwaDbD",
+        ".D.DwppwD.D.",
+        "...DDaaDD...",
+        "..DaaaaaaD..",
+        ".DaaaaaaaaD.",
+        ".DaawwwwaaD.",
+        ".DawwDDwwaD.",
+        "..DDDDDDDD..",
+    ],
+            [["....", ".DD.", "DaaD", "DaaD", "aaD.", "aD..", "D..."], ["....", "....", ".DDD", "DaaD", "aaaD", "aDD.", "D..."]],
+            {"D": "#0d1828", "a": "#f0d9a8", "b": "#8a5a2b", "w": "#ffffff", "p": "#ff7f9a", "e": "#101826"}),
+}
 CLOUDS = [(70, 1.0, 0), (230, 0.7, 380)]  # (y, velicina, pocetni pomak)
 
 
@@ -153,7 +190,7 @@ class Hotel(QWidget):
 
         for r in range(self.n):
             y = self.y_floors + r * FLOOR_H
-            if y > bot + 12 or y + FLOOR_H < top - 12:
+            if y > bot + 32 or y + FLOOR_H < top - 12:     # ljubimac viri 30 piksela iznad sprata
                 continue
             self._paint_plate(p, y, self.n - 1 - r)
 
@@ -245,6 +282,20 @@ class Hotel(QWidget):
         fr(p, bx2, by2, bw2, 18, DARK)
         p.setPen(QColor("#ffffff"))
         p.drawText(QRect(bx2, by2, bw2, 18), Qt.AlignCenter, badge)
+        if progress.pet and progress.pet[0] == i + 1:
+            self._paint_pet(p, bx, by, progress.pet[1])
+
+    def _paint_pet(self, p, bx, by, kind):
+        """Pas ili macka stoji na tabli (bx, by je njen gornji levi ugao), izmedju prva dva prozora
+        sprata iznad, a na kratkoj tabli uz njen levi kraj. Rep se pomera svake sekunde.
+        """
+        body, tails, colors = PETS[kind]
+        x, y = max(BX + 74, bx + 2), by - len(body) * 2
+        for rows, dx, dy in ((tails[self.tick // 16 % 2], 10, 6), (body, 0, 0)):
+            for r, row in enumerate(rows):
+                for c, ch in enumerate(row):
+                    if ch != ".":
+                        fr(p, x + (c + dx) * 2, y + (r + dy) * 2, 2, 2, colors[ch])
 
     def _paint_lobby(self, p, cx):
         """Prizemlje sa natpisom CODE LAB i vratima."""

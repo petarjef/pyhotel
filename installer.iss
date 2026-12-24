@@ -1,6 +1,6 @@
 [Setup]
 AppName=Python Hotel
-AppVersion=1.7
+AppVersion=1.8
 DefaultDirName={localappdata}\PythonHotel
 DefaultGroupName=Python Hotel
 DisableProgramGroupPage=yes

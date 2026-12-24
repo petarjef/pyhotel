@@ -7,10 +7,15 @@ one floor per lesson, by solving quizzes and writing real code.
 
 **RUN** runs the code that is in the editor. Nothing is left over from earlier
 runs, so code you have deleted no longer has any effect. **STOP** interrupts a
-program that is still running, and **RESET** restarts Python.
+program that is still running, and **RESET** restarts Python. A program that prints
+more than 5000 lines (or 100,000 characters) is stopped automatically, because it is
+usually a loop that never ends.
 
 In the coding levels, **CHECK** runs your code and compares its output with the
-expected one. If they differ, the expected output is shown under yours.
+expected one. If they differ, the expected output is shown under yours. In 105 of the
+126 tasks it then tries your code on hidden examples (other values, other function
+arguments, or what was really drawn), so printing the result by hand is not enough. If one
+fails, you see which one. The other tasks have no input to change.
 
 The switch at the top right of the Code Lab changes between **CODE LAB** and
 **NOTEBOOK**. The notebook has cells that share memory, as in Jupyter. Variables
@@ -53,7 +58,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-After editing `tasks.py` or `lectures.py` run `python build_web_data.py` (updates the web version)
+After editing `tasks.py`, `checks.py` or `lectures.py` run `python build_web_data.py` (updates the web version)
 and `python verify_tasks.py` (checks every task and quiz). More in `documentation/`.
 
 ## Features
@@ -65,6 +70,7 @@ and `python verify_tasks.py` (checks every task and quiz). More in `documentatio
 - **Lectures:** the course book, opened from its website ([dazdejkovic.github.io/OI_25_jb1](https://dazdejkovic.github.io/OI_25_jb1/OI_25_00_uvod.html)). It needs an internet connection.
 - **Monty Python:** an AI tutor that answers Python questions.
   It uses Google Gemini with your own free API key (see below).
+- **Pets:** when you finish a whole floor, a small dog or a cat (50/50) stands on its name plate.
 - **Progress:** saved on your computer. The two suitcases
   in front of the hotel export your progress to a file and import it back, also between the
   Windows and browser versions. Importing only adds levels, it never removes any.

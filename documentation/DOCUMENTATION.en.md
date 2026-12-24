@@ -58,11 +58,12 @@ pyhotel/
 ├── cells.py            ← Notebook: cells with shared memory
 ├── highlight.py        ← Python syntax colours for the editors
 ├── tasks.py            ← ALL data: floors, 66 quiz questions, 126 tasks (+ solutions)
+├── checks.py           ← hidden examples for CHECK and the code that runs them
 ├── progress.py         ← saves solved levels in progress.json, export and import
 ├── storage.py          ← saves code (lab.json) and copies of CSV files (files/)
 ├── ai.py               ← chat with the Gemini tutor + ACCOUNT page
 ├── lectures.py         ← book chapter list (SECTIONS) + reader
-├── build_web_data.py   ← generates docs/data.js from tasks.py + lectures.py
+├── build_web_data.py   ← generates docs/data.js from tasks.py, checks.py and lectures.py
 ├── make_release.py     ← prepares release/app for the installer
 ├── requirements.txt    ← libraries (pinned versions)
 ├── verify_tasks.py     ← automatic check of all tasks, quizzes and data.js
@@ -147,6 +148,16 @@ CODE[floor] = [ zadatak(text, starter, solution, expected), ... ]     # 6 items,
 
 The `cilj` and `linija` fields are only for `verify_tasks.py`: they say that the options are expressions, or code lines, that should be executed.
 
+**Hidden examples – `checks.py`.** `CHECKS[(floor, level)]` is a list of examples, modelled on the check cells from class. There are 235 of them, on 105 of the 126 tasks. Three kinds:
+
+| Kind | What it does |
+|---|---|
+| `podaci(n="274", ispis=...)` | replaces the value of the starting variable `n` and runs the whole code again |
+| `poziv("kusur(1, 10000)", ispis=...)` | runs the code, then calls the player's function with other arguments |
+| `stanje(opis, izraz, ispis=...)` | runs the code, then evaluates an expression, e.g. the heights of the drawn bars |
+
+The 21 tasks without examples have no data that could be replaced. `CHECKER` is the Python code that runs the examples. Desktop and web use the same text (the web gets it through `data.js`).
+
 `get_task(floor, level)`:
 - floor **with** a quiz: odd level → `QUIZ[floor][(level-1)//2]`, even level → `CODE[floor][(level-1)//2]`
 - floor **without** a quiz: `CODE[floor][level-1]`
@@ -181,6 +192,7 @@ The list of book chapters (`SECTIONS` in `lectures.py`) is separate and is used 
 - `paintEvent` draws the roof, billboard, floors, name plates and lobby. **Optimisation**: only the visible floors are drawn (`ev.rect()`).
 - Floors are drawn from the top: row `r` maps to floor index `n-1-r` (the top floor is the last lesson, the ground floor is floor 1).
 - Each floor is made of rectangles (`fr()` = fillRect): bricks, three windows, a plate `"N. Lesson name"` (elided with `elidedText` if too long) and an `n/12` badge.
+- `_paint_pet`: a dog or a cat on the name plate of the last finished floor (all 12 levels). `progress.mark` picks one (50/50), and it is drawn from the character map `PETS`.
 - `_paint_case`: the EXPORT PROGRESS and IMPORT PROGRESS suitcases beside the door; a click emits `case_clicked`.
 - `floor_state(i)` → `"done"` (green), `"cur"` (yellow) or `"locked"` (grey). Because `UNLOCK_ALL = True`, **all floors are unlocked** (intentional). A floor is "done" when all 12 levels are solved.
 - **Confetti**: when every floor is finished (`all_done()`), every 85 ticks (~5 s) 48 particles shoot out of the billboard; each has a velocity and "gravity" (`c[3] += 0.35`).
@@ -213,7 +225,10 @@ Classes:
 2. While the kernel streams output, the overridden `_write()` appends the text both to `captured` and to the screen.
 3. When the kernel reports it is done (`_set_running(False)`), `_norm(captured)` is compared with `_norm(expected)`.
 4. `same_output` first compares the `_norm` versions (strips trailing spaces from lines and blank lines at the start/end) and then versions where numbers are reduced to a canonical form (`_canon_nums`): `20` and `20.0` count as equal. The web uses the same rule (`LENIENT_NUMBERS`).
-5. `_show_result(ok)`: the result sits in the ISPIS strip. A match → green "Tačno" and NEXT, emit `solved`. Otherwise → red "Netačno" and the expected output under the player's.
+5. No match → `_show_result(False)`: red "Netačno" and the expected output under the player's.
+6. On a match, if the task has hidden examples, the kernel gets a second program (`checks.program`). It uses the syntax tree (`ast`) to replace the first assignment of the starting variable, runs the code on every example and returns the outputs as JSON. The player does not see that output (`hidden`).
+7. `_judge(text)` compares the results. The first example that fails is shown: its data, what the code gave and what is expected. If the starting line with the data is missing, the message says which line to put back.
+8. When all pass → `_pass()`: green "Tačno" and NEXT, emit `solved`.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` opens the next level, or returns to the level list after level 12.
 
@@ -245,12 +260,14 @@ Classes:
 
 **Why a kernel and not `exec()`/`subprocess`?** The kernel stays running, so NumPy and Matplotlib load only once; before each run `CLEAR_VARS` silently wipes the variables, so every run starts clean. User code cannot crash the game itself because it runs in another process.
 
+**Output limit (`LIMIT`)** – after 5000 lines or 100,000 characters the kernel stops the program itself. Without it, an endless loop with `print` floods the message queue and even STOP does not react.
+
 **Saving (`storage.py`)** – the free lab code and the cells are written to `lab.json` half a second after the last change and on exit. Code of unfinished tasks is not saved. `+ CSV` copies the file into `files/`, which is also the kernel's working folder, so `pd.read_csv("name.csv")` is enough. × deletes only the copy. `EXPORT` makes a `.py` from the lab or an `.ipynb` from the notebook. Every export asks where to save the file and shows the full path. The dialog starts in Documents, and later in the last chosen folder (`export_path`, `exported`).
 
 **Notebook (`cells.py`)** – chosen with the CODE LAB / NOTEBOOK switch at the top right (`_add_modes`). BACK from either one leads to the hotel, and the ground-floor door remembers the last choice. Code in the free lab survives opening a task in between. `Notebook` inherits from `CodeLab` but has its own kernel and never calls `CLEAR_VARS`, so cells share memory until RESET. Cells wait in a `queue` and run one at a time; after an error the rest are not run. `Shift+Enter` runs a cell and moves to the next one.
 
 ### 6.5 `progress.py`
-- Solved levels are stored under the key `solved_v2` (the 16-floor layout); in the browser it is `pyhotel.solved.v2`.
+- Solved levels are stored under the key `solved_v2` (the 16-floor layout); in the browser it is `pyhotel.solved.v2`. The pet (floor and kind) is stored under `pet`, or `pyhotel.pet`, and is not exported.
 - `_solved` is a set of strings `"floor-level"` (e.g. `"3-5"`), loaded from `progress.json` on import.
 - `mark(f, l)` adds and immediately rewrites the whole file.
 - `export_text()` and `import_text()` use the same format as the web: `{"app": "pyhotel", "solved": ["1-1", ...]}`. Import rejects other files, skips levels that do not exist and only adds, so progress cannot be lost.
@@ -310,7 +327,8 @@ Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries c
 5. Libraries: `loadPackagesFromImports(code)` finds and loads `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib` automatically.
 6. **Plots**: `__grab_figs()` saves every open matplotlib figure as PNG (base64) and sends it to the page, which displays it.
 7. **STOP / RESET**: Pyodide cannot be interrupted from inside, so the **whole Worker is killed (`terminate`) and a new one is created**. Each run gets a new, empty `__main__` module, so variables never carry over from the previous run.
-8. **CSV files**: before each run `syncFiles` writes new files to `/home/pyodide/` and deletes removed ones. Tasks get no files.
+8. **Output limit**: after 5000 lines or 100,000 characters `_Out` raises `_TooMuch` and the program stops with a message, since that is usually an endless loop. The page adds output in batches every 30 ms (`outBuffer`).
+9. **CSV files**: before each run `syncFiles` writes new files to `/home/pyodide/` and deletes removed ones. Tasks get no files.
 
 Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `done`, `fatal`.
 
@@ -347,7 +365,7 @@ Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `don
    - Inno Setup compiles `installer.iss`: installs to `%LOCALAPPDATA%\PythonHotel` (no admin rights), looks for Python 3.12–3.14 in the registry and, if missing, **downloads Python 3.12.10**; creates `.venv`, runs `pip install -r requirements.txt`; creates shortcuts launching `pythonw.exe main.py`.
 
 ### Verifying tasks
-`python verify_tasks.py` runs every solution, checks that the starter code does not pass by itself, that quiz answers match the real output, that drawings run and that `docs/data.js` is up to date. Run it after every change to `tasks.py`.
+`python verify_tasks.py` runs every solution, checks that the starter code does not pass by itself, that the solution passes the hidden examples while a plain `print(result)` does not, that quiz answers match the real output, that drawings run and that `docs/data.js` is up to date. Run it after every change to `tasks.py` or `checks.py`.
 
 ### Running from source (development)
 ```bash
@@ -368,7 +386,7 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 4. `get_task(1,2)` returns the task "compute 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) to 4 decimals"; `TaskLab.load_task` sets `expected`.
 5. The player types `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` and clicks CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; the kernel prints; `_poll` collects `stream` messages into `captured`.
-7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)` → "Tačno", `solved` → `progress.mark(1,2)`, NEXT shown.
+7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)`; this task has no hidden examples → "Tačno", `solved` → `progress.mark(1,2)`, NEXT shown.
 8. The badge on the floor plate becomes `2/12`.
 
 ---
@@ -379,7 +397,7 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 The player's code runs in a separate process: it cannot crash the game, it can be interrupted (STOP) and restarted (RESET), and every run starts with no variables left over from the previous one.
 
 **How does the game know a task is solved?**
-It captures the kernel output (`stream` messages), normalises it (`_norm`) and compares it with the expected output. It does not check *how* it was solved, only *what* is printed.
+It captures the kernel output (`stream` messages), normalises it (`_norm`) and compares it with the expected output. Then, on 105 tasks, it runs the same code on hidden examples (`checks.py`), so the result cannot just be copied. It does not check *how* the task was solved, only whether the results are right.
 
 **Why is data in one file while the web has `data.js`?**
 A single source of truth prevents inconsistencies. `build_web_data.py` produces `data.js` and removes the solutions.

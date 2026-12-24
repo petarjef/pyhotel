@@ -12,11 +12,31 @@ let runId;   // stranica po njemu odbacuje ispis koda sa prethodnog ekrana
 const SETUP = `
 import os, sys, warnings
 
+# Beskonacna petlja sa print-om bi zatrpala stranicu, pa se program sam zaustavlja (isto i LIMIT u lab.py).
+# BaseException: "except Exception" u kodu igraca ne moze da ga uhvati.
+MAX_LINES, MAX_CHARS = 5000, 100000
+
+class _TooMuch(BaseException):
+    pass
+
 class _Out:
+    lines = chars = 0
+    stopped = False
     # bez baferovanja: print(end="") i prompt od input() izlaze odmah
     encoding = "utf-8"
     errors = "strict"
     def write(self, s):
+        if self.stopped:
+            raise _TooMuch
+        count = s.count("\\n")
+        self.lines += count
+        self.chars += len(s)
+        if self.lines > MAX_LINES or self.chars > MAX_CHARS:
+            self.stopped = True
+            s = s[:len(s) - max(0, self.chars - MAX_CHARS)]      # prikazi deo koji staje
+            s = "\\n".join(s.split("\\n")[:MAX_LINES - self.lines + count])
+            _emit(f"{s}\\n[Program je zaustavljen: previše ispisa. Granica je {MAX_LINES} redova ili {MAX_CHARS} znakova. Ako petlja nema kraj, ispravi je. Ako je tabela velika, ispiši deo, npr. df.head().]\\n")
+            raise _TooMuch
         _emit(s)
         return len(s)
     def flush(self):
@@ -24,7 +44,7 @@ class _Out:
     def isatty(self):
         return False
 
-sys.stdout = sys.stderr = _Out()
+_out = sys.stdout = sys.stderr = _Out()
 os.environ["MPLBACKEND"] = "AGG"
 warnings.filterwarnings("ignore", message=".*non-interactive.*")
 # poruka "building the font cache" bi inace usla u ispis i CHECK bi odbio tacno resenje
@@ -38,6 +58,8 @@ def _run(src, keep=False):
     # kao Jupyter: poslednji izraz se ispisuje; greske bez internih frejmova
     # svako pokretanje dobija nov, prazan __main__, da promenljive iz proslog ne ostanu (isto kao CLEAR_VARS u lab.py)
     # keep=True (notebook): celije dele isti __main__, pa promenljive ostaju
+    _out.lines = _out.chars = 0
+    _out.stopped = False
     main = sys.modules["__main__"]
     if not keep or main is _host:
         main = sys.modules["__main__"] = types.ModuleType("__main__")
@@ -55,6 +77,8 @@ def _run(src, keep=False):
         return True
     except SystemExit:
         return True
+    except _TooMuch:
+        return False
     except BaseException as e:
         tb = e.__traceback__.tb_next if e.__traceback__ else None
         if isinstance(e, SyntaxError):

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QScrollArea, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+import checks
 import hotel
 import progress
 import storage
@@ -368,6 +369,8 @@ class TaskLab(CodeLab):
         self.expected = None
         self.checking = False
         self.captured = ""
+        self.tests = []        # skriveni primeri (checks.py)
+        self.hidden = None     # ispis provere na skrivenim primerima; None = ne radi se
         self.free = False      # True dok je otvoren slobodan lab
         self.plot = None       # crtez posle tacnog resenja (LP zadaci)
         self._add_modes("CODE LAB")
@@ -415,7 +418,7 @@ class TaskLab(CodeLab):
             self.msg_id = None
             self._set_running(False)
 
-    def _show_result(self, ok):
+    def _show_result(self, ok, want=None):
         """Rezultat pise u traci ISPIS. True = tacno, False = netacno, pa se trazeni ispis
         otvara ispod igracevog, None = jos nema provere.
         """
@@ -425,7 +428,7 @@ class TaskLab(CodeLab):
         self.out_name.setText("TVOJ ISPIS" if ok is False else "ISPIS")
         if ok is None:
             return
-        self.want.setPlainText(self.expected)
+        self.want.setPlainText(self.expected if want is None else want)
         self.verdict.setText("Tačno" if ok else "Netačno")
         self.verdict.setObjectName("good" if ok else "bad")
         self.verdict.style().unpolish(self.verdict)   # boja zavisi od imena, pa stil mora ponovo
@@ -438,13 +441,16 @@ class TaskLab(CodeLab):
         super().run()
 
     def reset(self):
+        self.hidden = None
         super().reset()
         if self.want.isVisibleTo(self):
             self._show_result(None)
 
-    def load_task(self, title, subtitle, text, starter, expected, plot=None):
-        """Otvara zadatak: postavlja ocekivani ispis i pocetni kod."""
+    def load_task(self, title, subtitle, text, starter, expected, plot=None, tests=()):
+        """Otvara zadatak: postavlja ocekivani ispis, skrivene primere i pocetni kod."""
+        self.hidden = None
         self._leave_run()
+        self.tests = list(tests)
         self.free = False
         self.expected = expected
         self.plot = plot
@@ -484,7 +490,12 @@ class TaskLab(CodeLab):
             self.checking = False
 
     def _write(self, text):
-        """Dok traje CHECK, ispis se pored ekrana skuplja i u captured."""
+        """Dok traje CHECK, ispis se pored ekrana skuplja i u captured. Ispis provere na
+        skrivenim primerima igrac ne vidi.
+        """
+        if self.hidden is not None:
+            self.hidden += text
+            return
         if self.checking:
             self.captured += text
         super()._write(text)
@@ -499,15 +510,42 @@ class TaskLab(CodeLab):
             self.b_check.setEnabled(not on)
         if not on and getattr(self, "checking", False):
             self.checking = False
-            if same_output(self.captured, self.expected):
-                self.b_next.show()
-                self._show_result(True)
-                self.solved.emit()
-                if self.plot:   # slika stize kao i svaki drugi grafik
-                    self.msg_id = self.kc.execute(self.plot)
-                    self._set_running(True)
-            else:
+            if not same_output(self.captured, self.expected):
                 self._show_result(False)
+            elif self.tests:
+                self.hidden = ""
+                self.checked = self.code.toPlainText()
+                self.msg_id = self.kc.execute(checks.program(self.checked, self.tests), store_history=False, allow_stdin=False)
+                self._set_running(True)
+            else:
+                self._pass()
+        elif not on and getattr(self, "hidden", None) is not None:
+            text, self.hidden = self.hidden, None
+            self._judge(text)
+
+    def _pass(self):
+        """Zadatak je resen: NEXT, "Tacno" i crtez ako ga zadatak ima."""
+        self.b_next.show()
+        self._show_result(True)
+        self.solved.emit()
+        if self.plot:   # slika stize kao i svaki drugi grafik
+            self.msg_id = self.kc.execute(self.plot)
+            self._set_running(True)
+
+    def _judge(self, text):
+        """Gleda rezultate skrivenih primera i prikazuje prvi koji ne prolazi."""
+        results = checks.results(text)
+        if results is None:     # STOP ili ugasen kernel
+            self._write("\n[Provera je prekinuta.]\n")
+            return
+        for test, result in zip(self.tests, results):
+            if same_output(result["out"], test["expected"]) and not result.get("missing"):
+                continue
+            self._write("\n" + checks.explain(test, result) + "\n")
+            if not result.get("missing"):
+                self._show_result(False, test["expected"])
+            return
+        self._pass()
 
 
 class PlayPage(QStackedWidget):
@@ -581,7 +619,8 @@ class PlayPage(QStackedWidget):
             self.quiz.load(title, t)
             self.setCurrentIndex(2)
         else:
-            self.lab.load_task(title, hotel.LESSONS[floor - 1], t["text"], t["starter"], t["expected"], t.get("plot"))
+            self.lab.load_task(title, hotel.LESSONS[floor - 1], t["text"], t["starter"], t["expected"], t.get("plot"),
+                               checks.CHECKS.get((floor, level), ()))
             self.setCurrentIndex(3)
 
     def _solved(self):

@@ -1,4 +1,4 @@
-"""Generise docs/data.js iz tasks.py i lectures.py.
+"""Generise docs/data.js iz tasks.py, checks.py i lectures.py.
 
 Pokreni iz korena repoa kad god menjas zadatke:  python build_web_data.py
 (Ne uvozi PySide6, cita samo podatke.)
@@ -7,6 +7,8 @@ import ast
 import importlib.util
 import json
 from pathlib import Path
+
+import checks
 
 BASE = Path(__file__).parent
 
@@ -39,11 +41,14 @@ def build_js(t, sections):
     # resenja se ne ukljucuju u web verziju
     code = {str(k): [{x: z[x] for x in ("text", "expected", "starter", "plot") if x in z} for z in v]
             for k, v in t.CODE.items()}
+    # skriveni primeri za CHECK, kljuc je "sprat-nivo"
+    tests = {f"{f}-{n}": v for (f, n), v in checks.CHECKS.items()}
     topics = [{"title": name, "items": [{"file": f, "title": title} for f, title in items]}
               for name, items in sections]
 
     return "window.HOTEL_DATA = " + json.dumps(
-        {"lessons": lessons, "quiz": quiz, "code": code, "topics": topics},
+        {"lessons": lessons, "quiz": quiz, "code": code, "topics": topics,
+         "checks": tests, "checker": checks.CHECKER},
         ensure_ascii=False, indent=1) + ";\n"
 
 

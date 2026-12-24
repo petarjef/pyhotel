@@ -1631,5 +1631,1593 @@ window.HOTEL_DATA = {
     }
    ]
   }
- ]
+ ],
+ "checks": {
+  "1-4": [
+   {
+    "data": {
+     "a": "3",
+     "p": "11"
+    },
+    "expected": "1 True"
+   },
+   {
+    "data": {
+     "a": "5",
+     "p": "13"
+    },
+    "expected": "1 True"
+   },
+   {
+    "data": {
+     "a": "2",
+     "p": "9"
+    },
+    "expected": "4 False"
+   }
+  ],
+  "1-6": [
+   {
+    "data": {
+     "n": "7"
+    },
+    "expected": "861"
+   },
+   {
+    "data": {
+     "n": "1"
+    },
+    "expected": "123"
+   },
+   {
+    "data": {
+     "n": "9"
+    },
+    "expected": "1107"
+   }
+  ],
+  "1-8": [
+   {
+    "data": {
+     "t": "59"
+    },
+    "expected": "0 0 59"
+   },
+   {
+    "data": {
+     "t": "3600"
+    },
+    "expected": "1 0 0"
+   },
+   {
+    "data": {
+     "t": "86399"
+    },
+    "expected": "23 59 59"
+   }
+  ],
+  "1-10": [
+   {
+    "data": {
+     "n": "274"
+    },
+    "expected": "13 472"
+   },
+   {
+    "data": {
+     "n": "905"
+    },
+    "expected": "14 509"
+   },
+   {
+    "data": {
+     "n": "118"
+    },
+    "expected": "10 811"
+   }
+  ],
+  "2-2": [
+   {
+    "data": {
+     "s": "\"Statistika eksperimenti\""
+    },
+    "expected": "Statistika\neksperimenti\nStatistika-eksperimenti"
+   }
+  ],
+  "2-4": [
+   {
+    "data": {
+     "s": "\"Statistika eksperimenti\""
+    },
+    "expected": "ist tsi"
+   },
+   {
+    "data": {
+     "s": "\"abcdefghijklmnopqrstuvw\""
+    },
+    "expected": "efg gfe"
+   }
+  ],
+  "2-10": [
+   {
+    "data": {
+     "ime": "\"Ana\"",
+     "prezime": "\"Jovanovic\"",
+     "ispiti": "\"7\""
+    },
+    "expected": "A.J.\nJov7a"
+   },
+   {
+    "data": {
+     "ime": "\"Milica\"",
+     "prezime": "\"Savic\"",
+     "ispiti": "\"12\""
+    },
+    "expected": "M.S.\nSav12a"
+   }
+  ],
+  "2-12": [
+   {
+    "data": {
+     "naslov": "\"RANG LISTA\""
+    },
+    "expected": "RANG LISTA\n=========="
+   },
+   {
+    "data": {
+     "naslov": "\"PLAN\""
+    },
+    "expected": "PLAN\n===="
+   }
+  ],
+  "3-2": [
+   {
+    "data": {
+     "iskustvo_str": "\"True\""
+    },
+    "expected": "True <class 'bool'>"
+   }
+  ],
+  "3-4": [
+   {
+    "data": {
+     "prosek": "9.5",
+     "ispiti": "3",
+     "iskustvo": "False"
+    },
+    "expected": "True False False True"
+   },
+   {
+    "data": {
+     "prosek": "7.0",
+     "ispiti": "8",
+     "iskustvo": "True"
+    },
+    "expected": "False True False True"
+   },
+   {
+    "data": {
+     "prosek": "8.5",
+     "ispiti": "2",
+     "iskustvo": "False"
+    },
+    "expected": "False False False False"
+   },
+   {
+    "data": {
+     "prosek": "9.0",
+     "ispiti": "9",
+     "iskustvo": "True"
+    },
+    "expected": "True True True True"
+   }
+  ],
+  "3-6": [
+   {
+    "data": {
+     "prosek": "9.0",
+     "ispiti": "4",
+     "iskustvo": "False"
+    },
+    "expected": "98.0"
+   },
+   {
+    "data": {
+     "prosek": "6.5",
+     "ispiti": "7",
+     "iskustvo": "True"
+    },
+    "expected": "84.0"
+   }
+  ],
+  "3-8": [
+   {
+    "data": {
+     "igrac1": "\"7\"",
+     "igrac2": "\"7\""
+    },
+    "expected": "True 0"
+   },
+   {
+    "data": {
+     "igrac1": "\"20\"",
+     "igrac2": "\"4\""
+    },
+    "expected": "False 16"
+   }
+  ],
+  "3-10": [
+   {
+    "data": {
+     "n": "\"7\""
+    },
+    "expected": "861"
+   },
+   {
+    "data": {
+     "n": "\"2\""
+    },
+    "expected": "246"
+   }
+  ],
+  "3-12": [
+   {
+    "data": {
+     "g1": "2000",
+     "g2": "2100"
+    },
+    "expected": "True False"
+   },
+   {
+    "data": {
+     "g1": "2023",
+     "g2": "1600"
+    },
+    "expected": "False True"
+   },
+   {
+    "data": {
+     "g1": "1996",
+     "g2": "1800"
+    },
+    "expected": "True False"
+   }
+  ],
+  "4-2": [
+   {
+    "data": {
+     "prihodi": "[100, 90, 95, 210, 205, 140, 130, 125, 160, 170, 180, 111]"
+    },
+    "expected": "[100, 90, 95]\n[170, 180, 111]"
+   },
+   {
+    "data": {
+     "prihodi": "[7, 3, 9, 1, 4, 8, 2, 6, 5, 12, 10, 11]"
+    },
+    "expected": "[7, 3, 9]\n[12, 10, 11]"
+   }
+  ],
+  "4-4": [
+   {
+    "data": {
+     "prihodi": "[100, 90, 95, 210, 205, 140, 130, 125, 160, 170, 180, 111]"
+    },
+    "expected": "[90, 210, 140, 125, 170, 111]\n[111, 170, 125, 140, 210, 90]"
+   },
+   {
+    "data": {
+     "prihodi": "[7, 3, 9, 1, 4, 8, 2, 6, 5, 12, 10, 11]"
+    },
+    "expected": "[3, 1, 8, 6, 12, 11]\n[11, 12, 6, 8, 1, 3]"
+   }
+  ],
+  "4-6": [
+   {
+    "data": {
+     "prihodi": "[100, 90, 95, 210, 205, 140, 130, 125, 160, 170, 180, 111]"
+    },
+    "expected": "[[100, 90, 95], [210, 205, 140], [130, 125, 160], [170, 180, 111]]\n125"
+   },
+   {
+    "data": {
+     "prihodi": "[7, 3, 9, 1, 4, 8, 2, 6, 5, 12, 10, 11]"
+    },
+    "expected": "[[7, 3, 9], [1, 4, 8], [2, 6, 5], [12, 10, 11]]\n6"
+   }
+  ],
+  "4-8": [
+   {
+    "data": {
+     "prihodi": "[100, 90, 95, 210, 205, 140, 130, 125, 160, 170, 180, 111]"
+    },
+    "expected": "36"
+   },
+   {
+    "data": {
+     "prihodi": "[7, 3, 9, 1, 4, 8, 2, 6, 5, 12, 10, 11]"
+    },
+    "expected": "14"
+   }
+  ],
+  "4-10": [
+   {
+    "data": {
+     "prihodi": "[100, 90, 95, 210, 205, 140, 130, 125, 160, 170, 180, 111]"
+    },
+    "expected": "apr 210"
+   },
+   {
+    "data": {
+     "prihodi": "[7, 3, 9, 1, 4, 8, 2, 6, 5, 12, 10, 11]"
+    },
+    "expected": "okt 12"
+   }
+  ],
+  "4-12": [
+   {
+    "data": {
+     "a": "[1.7, 18.7, 1.9, 1.6]"
+    },
+    "expected": "[1.9, 1.87, 1.7, 1.6]\n1.77"
+   },
+   {
+    "data": {
+     "a": "[18.7, 2.01, 1.66, 1.72, 1.8]"
+    },
+    "expected": "[2.01, 1.87, 1.8, 1.72, 1.66]\n1.81"
+   }
+  ],
+  "5-2": [
+   {
+    "data": {
+     "ime": "\"petar\"",
+     "prezime": "\"ilic\"",
+     "grad": "\"rim\"",
+     "drzava": "\"italija\""
+    },
+    "expected": "Petar Ilic putuje u Rim, ITALIJA."
+   },
+   {
+    "data": {
+     "ime": "\"ana\"",
+     "prezime": "\"savic\"",
+     "grad": "\"bec\"",
+     "drzava": "\"austrija\""
+    },
+    "expected": "Ana Savic putuje u Bec, AUSTRIJA."
+   }
+  ],
+  "5-4": [
+   {
+    "data": {
+     "signal": "\"  ####   D-A-R-G-O-E-B  #  \""
+    },
+    "expected": "beograd"
+   },
+   {
+    "data": {
+     "signal": "\" #  M-U-Z-E-J  ### \""
+    },
+    "expected": "jezum"
+   }
+  ],
+  "5-6": [
+   {
+    "data": {
+     "signal": "\"ab#PRAVO_VREME=0930#x\""
+    },
+    "expected": "15 0930"
+   },
+   {
+    "data": {
+     "signal": "\"PRAVO_VREME=2359\""
+    },
+    "expected": "12 2359"
+   },
+   {
+    "data": {
+     "signal": "\"#VREME:1111#zz#VREME=2222#PRAVO_VREME=0701#1234\""
+    },
+    "expected": "38 0701"
+   }
+  ],
+  "5-8": [
+   {
+    "data": {
+     "koren": "5",
+     "nzd": "12"
+    },
+    "expected": "0512"
+   },
+   {
+    "data": {
+     "koren": "60",
+     "nzd": "30"
+    },
+    "expected": "6030"
+   },
+   {
+    "data": {
+     "koren": "3",
+     "nzd": "0"
+    },
+    "expected": "0300"
+   }
+  ],
+  "5-10": [
+   {
+    "data": {
+     "dokazi": "[[900, \"Savic\"], [300, \"Maric\"], [50, \"TEST\"]]"
+    },
+    "expected": "[[900, 'Savic'], [300, 'Maric'], [50, 'TEST']]\n[[900, 'Savic'], [5300, 'Maric'], [1200, 'Nikolic']]"
+   },
+   {
+    "data": {
+     "dokazi": "[[77, \"Lukic\"], [300, \"Maric\"], [50, \"TEST\"], [640, \"Simic\"]]"
+    },
+    "expected": "[[77, 'Lukic'], [300, 'Maric'], [50, 'TEST'], [640, 'Simic']]\n[[77, 'Lukic'], [5300, 'Maric'], [640, 'Simic'], [1200, 'Nikolic']]"
+   }
+  ],
+  "5-12": [
+   {
+    "data": {
+     "tekst": "\"Danas ucimo Pajton, sutra pisemo program.\""
+    },
+    "expected": "danas-ucimo-pajton-sutra-pisemo-program\n6 program"
+   },
+   {
+    "data": {
+     "tekst": "\"Model je dobar. Podaci, nazalost, nisu.\""
+    },
+    "expected": "model-je-dobar-podaci-nazalost-nisu\n6 nazalost"
+   }
+  ],
+  "7-2": [
+   {
+    "data": {
+     "sifrarnik": "{\"x\": 1, \"y\": 2}"
+    },
+    "expected": "{1: 'x', 2: 'y'}"
+   },
+   {
+    "data": {
+     "sifrarnik": "{\"m\": 30, \"a\": 9, \"t\": 12, \"e\": 50, \"z\": 3}"
+    },
+    "expected": "{30: 'm', 9: 'a', 12: 't', 50: 'e', 3: 'z'}"
+   }
+  ],
+  "7-4": [
+   {
+    "data": {
+     "hodnik": "[\"K1\", \"K2\", \"K1\"]",
+     "server": "[\"K3\"]",
+     "sef": "[\"K2\", \"K3\"]"
+    },
+    "expected": "3"
+   },
+   {
+    "data": {
+     "hodnik": "[\"K5\", \"K6\"]",
+     "server": "[\"K7\", \"K8\", \"K7\"]",
+     "sef": "[\"K9\"]"
+    },
+    "expected": "5"
+   }
+  ],
+  "7-6": [
+   {
+    "data": {
+     "hodnik": "[\"K1\", \"K2\", \"K3\"]",
+     "server": "[\"K3\", \"K1\"]",
+     "sef": "[\"K1\", \"K3\", \"K8\"]",
+     "ovlasceni": "{\"K3\", \"K2\"}"
+    },
+    "expected": "K1"
+   },
+   {
+    "data": {
+     "hodnik": "[\"K7\", \"K5\"]",
+     "server": "[\"K5\", \"K6\"]",
+     "sef": "[\"K6\", \"K5\"]",
+     "ovlasceni": "{\"K6\"}"
+    },
+    "expected": "K5"
+   }
+  ],
+  "7-8": [
+   {
+    "data": {
+     "osoba1": "{\"Malta\": 3, \"Kuba\": 5, \"Italija\": 1}",
+     "osoba2": "{\"Kuba\": 2, \"Italija\": 4, \"Malta\": 5}"
+    },
+    "expected": "['Italija', 'Kuba', 'Malta']"
+   },
+   {
+    "data": {
+     "osoba1": "{\"Kuba\": 5}",
+     "osoba2": "{\"Malta\": 1}"
+    },
+    "expected": "[]"
+   }
+  ],
+  "7-10": [
+   {
+    "data": {
+     "osoba1": "{\"Spanija\": 1, \"Grcka\": 2}",
+     "osoba2": "{\"Grcka\": 5, \"Kuba\": 3, \"Spanija\": 3}"
+    },
+    "expected": "{'Grcka': 7, 'Spanija': 4}"
+   }
+  ],
+  "7-12": [
+   {
+    "data": {
+     "ocene": "{\"Ana\": [6, 7], \"Marko\": [10], \"Nikola\": [9]}"
+    },
+    "expected": "{'Ana': [6, 7], 'Nikola': [9, 8], 'Iva': [10, 9]}\n6.5"
+   },
+   {
+    "data": {
+     "ocene": "{\"Nikola\": [], \"Ana\": [8, 8, 9, 10], \"Marko\": [5, 6], \"Petar\": [7]}"
+    },
+    "expected": "{'Nikola': [8], 'Ana': [8, 8, 9, 10], 'Petar': [7], 'Iva': [10, 9]}\n8.75"
+   }
+  ],
+  "8-2": [
+   {
+    "data": {
+     "temp": "30",
+     "trazena": "22"
+    },
+    "expected": "Toplo"
+   },
+   {
+    "data": {
+     "temp": "27",
+     "trazena": "22"
+    },
+    "expected": "Toplo"
+   },
+   {
+    "data": {
+     "temp": "24",
+     "trazena": "22"
+    },
+    "expected": "Normalno"
+   },
+   {
+    "data": {
+     "temp": "18",
+     "trazena": "22"
+    },
+    "expected": "Normalno"
+   },
+   {
+    "data": {
+     "temp": "3",
+     "trazena": "20"
+    },
+    "expected": "Hladno"
+   }
+  ],
+  "8-4": [
+   {
+    "data": {
+     "masa": "50",
+     "visina_cm": "180"
+    },
+    "expected": "15.4 pothranjenost"
+   },
+   {
+    "data": {
+     "masa": "70",
+     "visina_cm": "175"
+    },
+    "expected": "22.9 normalna"
+   },
+   {
+    "data": {
+     "masa": "120",
+     "visina_cm": "170"
+    },
+    "expected": "41.5 gojaznost"
+   }
+  ],
+  "8-6": [
+   {
+    "data": {
+     "s": "\"Beograd je LEP\""
+    },
+    "expected": "beograd je LEP"
+   },
+   {
+    "data": {
+     "s": "\"python\""
+    },
+    "expected": "Python"
+   },
+   {
+    "data": {
+     "s": "\"X\""
+    },
+    "expected": "x"
+   }
+  ],
+  "8-8": [
+   {
+    "data": {
+     "r": "2",
+     "mera": "\"povrsina\""
+    },
+    "expected": "12.57"
+   },
+   {
+    "data": {
+     "r": "5",
+     "mera": "\"obim\""
+    },
+    "expected": "31.42"
+   },
+   {
+    "data": {
+     "r": "3",
+     "mera": "\"zapremina\""
+    },
+    "expected": "Greska"
+   }
+  ],
+  "8-10": [
+   {
+    "data": {
+     "kod": "\"2112345678901\""
+    },
+    "expected": "Alfa"
+   },
+   {
+    "data": {
+     "kod": "\"4006381333931\""
+    },
+    "expected": "Beta"
+   },
+   {
+    "data": {
+     "kod": "\"5449000000996\""
+    },
+    "expected": "Gama"
+   },
+   {
+    "data": {
+     "kod": "\"5500000000000\""
+    },
+    "expected": "nepoznata"
+   },
+   {
+    "data": {
+     "kod": "\"7499000000000\""
+    },
+    "expected": "Delta"
+   },
+   {
+    "data": {
+     "kod": "\"7500000000000\""
+    },
+    "expected": "nepoznata"
+   }
+  ],
+  "8-12": [
+   {
+    "data": {
+     "sala": "0",
+     "karata": "2"
+    },
+    "expected": "Greska: sala"
+   },
+   {
+    "data": {
+     "sala": "4",
+     "karata": "1"
+    },
+    "expected": "Greska: sala"
+   },
+   {
+    "data": {
+     "sala": "-1",
+     "karata": "2"
+    },
+    "expected": "Greska: sala"
+   },
+   {
+    "data": {
+     "sala": "1",
+     "karata": "0"
+    },
+    "expected": "Greska: karte"
+   },
+   {
+    "data": {
+     "sala": "3",
+     "karata": "5"
+    },
+    "expected": "4000"
+   },
+   {
+    "data": {
+     "cene": "[350, 500]",
+     "sala": "3",
+     "karata": "2"
+    },
+    "expected": "Greska: sala"
+   }
+  ],
+  "9-2": [
+   {
+    "data": {
+     "pasus": "\"To be, or not to be.\""
+    },
+    "expected": "{2: 5, 3: 1}"
+   },
+   {
+    "data": {
+     "pasus": "\"Simple models, clear data, good decisions.\""
+    },
+    "expected": "{4: 2, 5: 1, 6: 2, 9: 1}"
+   }
+  ],
+  "9-4": [
+   {
+    "data": {
+     "brojevi": "[1, 10, 407, 1634, 8208, 8209]"
+    },
+    "expected": "[1, 407, 1634, 8208]"
+   },
+   {
+    "data": {
+     "brojevi": "[12, 100]"
+    },
+    "expected": "[]"
+   },
+   {
+    "data": {
+     "brojevi": "[371, 54748, 54749]"
+    },
+    "expected": "[371, 54748]"
+   }
+  ],
+  "9-6": [
+   {
+    "data": {
+     "n": "6"
+    },
+    "expected": "8 16"
+   },
+   {
+    "data": {
+     "n": "1"
+    },
+    "expected": "0 1"
+   },
+   {
+    "data": {
+     "n": "97"
+    },
+    "expected": "118 9232"
+   }
+  ],
+  "9-8": [
+   {
+    "data": {
+     "dnevnik": "\"Banana!\""
+    },
+    "expected": "a 3"
+   },
+   {
+    "data": {
+     "dnevnik": "\"Oko 100 osoba, OOO.\""
+    },
+    "expected": "o 7"
+   }
+  ],
+  "9-10": [
+   {
+    "data": {
+     "oblacnost": "[90, 80, 70]",
+     "prag": "30"
+    },
+    "expected": "0"
+   },
+   {
+    "data": {
+     "oblacnost": "[5, 5, 90, 5, 5, 5]",
+     "prag": "10"
+    },
+    "expected": "3"
+   },
+   {
+    "data": {
+     "oblacnost": "[10, 20, 30, 40, 5]",
+     "prag": "40"
+    },
+    "expected": "3"
+   },
+   {
+    "data": {
+     "oblacnost": "[50, 50]",
+     "prag": "50"
+    },
+    "expected": "0"
+   }
+  ],
+  "10-2": [
+   {
+    "call": "[bool(je_prost(n)) for n in (1, 2, 3, 4)]",
+    "expected": "[False, True, True, False]"
+   },
+   {
+    "call": "[bool(je_prost(n)) for n in (91, 97, 121, 169, 199)]",
+    "expected": "[False, True, False, False, True]"
+   }
+  ],
+  "10-4": [
+   {
+    "call": "sorted(najblizi_broj([1, 2, 3], 2))",
+    "expected": "[2]"
+   },
+   {
+    "call": "sorted(najblizi_broj([4, 4, 8], 6))",
+    "expected": "[4, 8]"
+   },
+   {
+    "call": "sorted(najblizi_broj([-9, -5, 5], 0))",
+    "expected": "[-5, 5]"
+   }
+  ],
+  "10-6": [
+   {
+    "call": "round(dzini(1, 2, 3, 4, 5), 4)",
+    "expected": "0.2667"
+   },
+   {
+    "call": "round(dzini(100, 50), 4)",
+    "expected": "0.1667"
+   },
+   {
+    "call": "round(dzini(7, 1, 1), 4)",
+    "expected": "0.4444"
+   }
+  ],
+  "10-8": [
+   {
+    "call": "kusur(1, 10000)",
+    "expected": "{5000: 1, 2000: 2, 500: 1, 200: 2, 50: 1, 20: 2, 5: 1, 2: 2}"
+   },
+   {
+    "call": "kusur(0, 8888)",
+    "expected": "{5000: 1, 2000: 1, 1000: 1, 500: 1, 200: 1, 100: 1, 50: 1, 20: 1, 10: 1, 5: 1, 2: 1, 1: 1}"
+   },
+   {
+    "call": "kusur(99, 100)",
+    "expected": "{1: 1}"
+   }
+  ],
+  "10-10": [
+   {
+    "call": "cifre_koraci(0)",
+    "expected": "(0, [0])"
+   },
+   {
+    "call": "cifre_koraci(19)",
+    "expected": "(2, [19, 10, 1])"
+   },
+   {
+    "call": "cifre_koraci(999999)",
+    "expected": "(2, [999999, 54, 9])"
+   }
+  ],
+  "10-12": [
+   {
+    "call": "round(pravilo_trapez(lambda x: x ** 3, 0, 2, 4), 4)",
+    "expected": "4.25"
+   },
+   {
+    "call": "round(pravilo_trapez(lambda x: x + 1, 1, 3, 1), 4)",
+    "expected": "6.0"
+   },
+   {
+    "call": "round(pravilo_trapez(lambda x: x ** 2, -1, 2, 50), 4)",
+    "expected": "3.0018"
+   }
+  ],
+  "11-2": [
+   {
+    "call": "logaritmuj([])",
+    "expected": "[]"
+   },
+   {
+    "call": "logaritmuj([None, \"1\", 2])",
+    "expected": "[None, None, 0.6931]"
+   },
+   {
+    "call": "logaritmuj([-1, 0.1, 0])",
+    "expected": "[None, -2.3026, None]"
+   }
+  ],
+  "11-4": [
+   {
+    "call": "prosek_ispravnih([\"7\", \"-3\", \"2\"])",
+    "expected": "2.0"
+   },
+   {
+    "call": "prosek_ispravnih([\"1.5\"])",
+    "expected": "ValueError"
+   },
+   {
+    "call": "prosek_ispravnih([])",
+    "expected": "ValueError"
+   },
+   {
+    "call": "prosek_ispravnih([\"a\", \"4\", \"\"])",
+    "expected": "4.0"
+   }
+  ],
+  "11-6": [
+   {
+    "call": "prava_cena(1000)",
+    "expected": "(1, 0)"
+   },
+   {
+    "call": "prava_cena(505)",
+    "expected": "(5, 0)"
+   },
+   {
+    "call": "prava_cena(98)",
+    "expected": "(9, 8)"
+   },
+   {
+    "call": "prava_cena(0)",
+    "expected": "(0, 0)"
+   },
+   {
+    "call": "prava_cena(-1)",
+    "expected": "ValueError"
+   }
+  ],
+  "11-8": [
+   {
+    "call": "kartica_validna(\"4539578763621486\")",
+    "expected": "True"
+   },
+   {
+    "call": "kartica_validna(\"79927398713\" + \"00\")",
+    "expected": "True"
+   },
+   {
+    "call": "kartica_validna(\"1\" * 20)",
+    "expected": "ValueError"
+   },
+   {
+    "call": "kartica_validna(\"\")",
+    "expected": "ValueError"
+   },
+   {
+    "call": "kartica_validna(\"4222222222222\")",
+    "expected": "True"
+   }
+  ],
+  "11-10": [
+   {
+    "call": "razdvoji_datum(\"2024-12-31\")",
+    "expected": "(2024, 12, 31)"
+   },
+   {
+    "call": "razdvoji_datum(\"2022-1-1-1\")",
+    "expected": "ValueError"
+   },
+   {
+    "call": "razdvoji_datum(\"2022-00-10\")",
+    "expected": "ValueError"
+   },
+   {
+    "call": "razdvoji_datum(\"2022-05-32\")",
+    "expected": "ValueError"
+   },
+   {
+    "call": "razdvoji_datum(\"2022-05-00\")",
+    "expected": "ValueError"
+   }
+  ],
+  "11-12": [
+   {
+    "data": {
+     "unosi": "[\"5400\", \"5401\", \"abc\", \"0\", \"1\"]"
+    },
+    "expected": "1\nGreska: unos\nGreska: unos\nGreska: nula\n5400"
+   },
+   {
+    "data": {
+     "unosi": "[\"60\", \"-1\", \"10.5\", \"\"]"
+    },
+    "expected": "90\nGreska: unos\nGreska: unos\nGreska: unos"
+   }
+  ],
+  "12-3": [
+   {
+    "call": "obrnuta_jedinicna(1)",
+    "expected": "[[1]]"
+   },
+   {
+    "call": "obrnuta_jedinicna(3)",
+    "expected": "[[0 0 1]\n [0 1 0]\n [1 0 0]]"
+   }
+  ],
+  "12-4": [
+   {
+    "call": "ekstremne([1, 2, 3, 4, 100])",
+    "expected": "[100]"
+   },
+   {
+    "call": "ekstremne([50, 10, 11, 12, 11, 10, -40, 12])",
+    "expected": "[-40, 50]"
+   },
+   {
+    "call": "ekstremne([1, 1, 1, 1])",
+    "expected": "[]"
+   }
+  ],
+  "12-5": [
+   {
+    "data": {
+     "prodaja": "np.array([200, 100, 110, 121, 130, 90, 95, 99, 300, 280, 270, 260])"
+    },
+    "expected": "171.25 125.5 83.96"
+   },
+   {
+    "data": {
+     "prodaja": "np.array([50, 60, 66, 70, 71, 75, 80, 82, 90, 99, 20, 45])"
+    },
+    "expected": "67.33 70.5 21.46"
+   }
+  ],
+  "12-6": [
+   {
+    "data": {
+     "prodaja": "np.array([200, 100, 110, 121, 130, 90, 95, 99, 300, 280, 270, 260])"
+    },
+    "expected": "Sep Jun"
+   },
+   {
+    "data": {
+     "prodaja": "np.array([50, 60, 66, 70, 71, 75, 80, 82, 90, 99, 20, 45])"
+    },
+    "expected": "Okt Nov"
+   }
+  ],
+  "12-7": [
+   {
+    "data": {
+     "prodaja": "np.array([200, 100, 110, 121, 130, 90, 95, 99, 300, 280, 270, 260])"
+    },
+    "expected": "Sep 203.03\nFeb -50.0"
+   },
+   {
+    "data": {
+     "prodaja": "np.array([50, 60, 66, 70, 71, 75, 80, 82, 90, 99, 20, 45])"
+    },
+    "expected": "Dec 125.0\nNov -79.8"
+   }
+  ],
+  "12-8": [
+   {
+    "data": {
+     "P": "np.array([[1, 2, 3, 4, 5], [2, 2, 2, 2, 2], [9, 8, 7, 6, 5], [0, 1, 0, 1, 0]])"
+    },
+    "expected": "[15 10 35  2]\n[12 13 12 13 12]\n3"
+   },
+   {
+    "data": {
+     "P": "np.array([[90, 91, 92, 93, 94], [80, 81, 82, 83, 84], [70, 71, 72, 73, 74], [60, 61, 62, 63, 64]])"
+    },
+    "expected": "[460 410 360 310]\n[300 304 308 312 316]\n1"
+   }
+  ],
+  "12-9": [
+   {
+    "data": {
+     "x": "np.array([-999, 10.5, 11.5])"
+    },
+    "expected": "1\n[11.  10.5 11.5]"
+   },
+   {
+    "data": {
+     "x": "np.array([20.0, 21.0, 22.0, -999, -999, -999])"
+    },
+    "expected": "3\n[20. 21. 22. 21. 21. 21.]"
+   }
+  ],
+  "12-11": [
+   {
+    "data": {
+     "O": "np.array([[6, 10, 7], [8, 10, 9], [10, 10, 8]])"
+    },
+    "expected": "[[-2.  0. -1.]\n [ 0.  0.  1.]\n [ 2.  0.  0.]]"
+   },
+   {
+    "data": {
+     "O": "np.array([[5, 9, 6], [7, 5, 6], [9, 10, 9]])"
+    },
+    "expected": "[[-2.  1. -1.]\n [ 0. -3. -1.]\n [ 2.  2.  2.]]"
+   }
+  ],
+  "13-1": [
+   {
+    "opis": "x od, x do i najveće y na krivoj",
+    "call": "[round(float(v), 1) for v in (min(plt.gca().lines[0].get_xdata()), max(plt.gca().lines[0].get_xdata()), max(plt.gca().lines[0].get_ydata()))]",
+    "expected": "[-4.0, 4.0, 1.0]"
+   }
+  ],
+  "13-2": [
+   {
+    "opis": "tačke nacrtane linije",
+    "call": "[[float(a), float(b)] for a, b in zip(plt.gca().lines[0].get_xdata(), plt.gca().lines[0].get_ydata())]",
+    "expected": "[[2019.0, 2.6], [2020.0, 2.2], [2021.0, 3.0], [2022.0, 4.0]]"
+   }
+  ],
+  "13-3": [
+   {
+    "opis": "krajnje vrednosti obe krive",
+    "call": "[round(float(k.get_ydata()[-1]), 2) for k in plt.gca().lines]",
+    "expected": "[1.41, -1.41]"
+   }
+  ],
+  "13-4": [
+   {
+    "opis": "poslednja tačka krive i broj obojenih površina",
+    "call": "[float(plt.gca().lines[0].get_ydata()[-1]), len(plt.gca().collections)]",
+    "expected": "[9.0, 1]"
+   }
+  ],
+  "13-5": [
+   {
+    "opis": "visine stubića",
+    "call": "[float(p.get_height()) for p in plt.gca().patches]",
+    "expected": "[135.0, 145.0, 320.0, 180.0, 160.0, 135.0, 210.0, 175.0, 160.0, 120.0, 115.0, 120.0]"
+   }
+  ],
+  "13-6": [
+   {
+    "opis": "visine stubića",
+    "call": "[float(p.get_height()) for p in plt.gca().patches]",
+    "expected": "[135.0, 145.0, 320.0, 180.0, 160.0, 135.0, 210.0, 175.0, 160.0, 120.0, 115.0, 120.0]"
+   },
+   {
+    "data": {
+     "prodaja": "[100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 300]"
+    },
+    "expected": "162.5 --"
+   }
+  ],
+  "13-7": [
+   {
+    "opis": "boja stubića za Mar i Apr (RGB)",
+    "call": "[[round(float(c), 1) for c in p.get_facecolor()[:3]] for p in plt.gca().patches[2:4]]",
+    "expected": "[[0.0, 0.0, 0.5], [0.8, 0.8, 0.8]]"
+   },
+   {
+    "data": {
+     "prodaja": "[100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200, 300]"
+    },
+    "expected": "['lightgray', 'lightgray', 'lightgray', 'lightgray', 'lightgray', 'lightgray', 'lightgray', 'lightgray', 'lightgray', 'lightgray', 'lightgray', 'navy']"
+   }
+  ],
+  "13-8": [
+   {
+    "opis": "broj i zbir visina nacrtanih stubića",
+    "call": "[len(plt.gca().patches), int(sum(p.get_height() for p in plt.gca().patches))]",
+    "expected": "[20, 1000]"
+   }
+  ],
+  "13-9": [
+   {
+    "opis": "da li svaki grafikon ima histogram",
+    "call": "[len(o.patches) > 0 for o in plt.gcf().axes]",
+    "expected": "[True, True, True]"
+   }
+  ],
+  "13-10": [
+   {
+    "opis": "prve tri nacrtane tačke",
+    "call": "plt.gca().collections[0].get_offsets()[:3].tolist()",
+    "expected": "[[1.0, 135.0], [2.0, 145.0], [3.0, 320.0]]"
+   }
+  ],
+  "13-11": [
+   {
+    "opis": "marker i prva vrednost svake serije",
+    "call": "[[k.get_marker(), float(k.get_ydata()[0])] for k in plt.gca().lines]",
+    "expected": "[['o', 1.2], ['o', 1.9]]"
+   }
+  ],
+  "13-12": [
+   {
+    "opis": "visina prvog stubića iz oba niza",
+    "call": "[round(float(p.get_height()), 1) for p in plt.gca().patches][::11]",
+    "expected": "[3.0, 2.8]"
+   }
+  ],
+  "14-1": [
+   {
+    "data": {
+     "podaci": "{\"grad\": [\"Rim\"], \"temp\": [30]}"
+    },
+    "expected": "(1, 2)\n['grad', 'temp']"
+   },
+   {
+    "data": {
+     "podaci": "{\"ime\": [\"A\", \"B\"], \"ocena\": [9, 10], \"sprat\": [1, 2]}"
+    },
+    "expected": "(2, 3)\n['ime', 'ocena', 'sprat']"
+   }
+  ],
+  "14-2": [
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Temperatura\": [3, 8, 11, 20, 5], \"Vlaznost\": [90, 51, 50, 62, 33], \"Vreme\": [\"Kisno\", \"Kisno\", \"Kisno\", \"Suncano\", \"Oblacno\"]}, index=[\"Pon\", \"Uto\", \"Sre\", \"Cet\", \"Pet\"])"
+    },
+    "expected": "20\n33"
+   },
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Temperatura\": [25, 18, 22, -4, 30], \"Vlaznost\": [30, 45, 85, 60, 77], \"Vreme\": [\"Oblacno\", \"Suncano\", \"Oblacno\", \"Kisno\", \"Kisno\"]}, index=[\"Pon\", \"Uto\", \"Sre\", \"Cet\", \"Pet\"])"
+    },
+    "expected": "-4\n77"
+   }
+  ],
+  "14-3": [
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Temperatura\": [3, 8, 11, 20, 5], \"Vlaznost\": [90, 51, 50, 62, 33], \"Vreme\": [\"Kisno\", \"Kisno\", \"Kisno\", \"Suncano\", \"Oblacno\"]}, index=[\"Pon\", \"Uto\", \"Sre\", \"Cet\", \"Pet\"])"
+    },
+    "expected": "['Pon', 'Uto']"
+   },
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Temperatura\": [25, 18, 22, -4, 30], \"Vlaznost\": [30, 45, 85, 60, 77], \"Vreme\": [\"Oblacno\", \"Suncano\", \"Oblacno\", \"Kisno\", \"Kisno\"]}, index=[\"Pon\", \"Uto\", \"Sre\", \"Cet\", \"Pet\"])"
+    },
+    "expected": "['Cet', 'Pet']"
+   }
+  ],
+  "14-4": [
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Temperatura\": [3, 8, 11, 20, 5], \"Vlaznost\": [90, 51, 50, 62, 33], \"Vreme\": [\"Kisno\", \"Kisno\", \"Kisno\", \"Suncano\", \"Oblacno\"]}, index=[\"Pon\", \"Uto\", \"Sre\", \"Cet\", \"Pet\"])"
+    },
+    "expected": "['Sre', 'Uto', 'Pon', 'Pet', 'Cet']"
+   },
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Temperatura\": [25, 18, 22, -4, 30], \"Vlaznost\": [30, 45, 85, 60, 77], \"Vreme\": [\"Oblacno\", \"Suncano\", \"Oblacno\", \"Kisno\", \"Kisno\"]}, index=[\"Pon\", \"Uto\", \"Sre\", \"Cet\", \"Pet\"])"
+    },
+    "expected": "['Pet', 'Cet', 'Pon', 'Sre', 'Uto']"
+   }
+  ],
+  "14-5": [
+   {
+    "data": {
+     "defekti": "pd.DataFrame({\"smena\": [\"A\", \"B\", \"A\", \"B\", \"A\", \"B\"], \"masina\": [2, 1, 4, 3, 2, 1], \"dan\": [\"Uto\", \"Uto\", \"Cet\", \"Cet\", \"Pon\", \"Pon\"], \"tip\": [3, 1, 2, 3, 1, 1], \"broj\": [8, 1, 2, 5, 3, 1]})"
+    },
+    "expected": "{1: 2, 2: 11, 3: 5, 4: 2}"
+   },
+   {
+    "data": {
+     "defekti": "pd.DataFrame({\"smena\": [\"B\", \"A\", \"A\", \"B\", \"A\"], \"masina\": [1, 2, 3, 4, 4], \"dan\": [\"Pet\", \"Pon\", \"Pet\", \"Sre\", \"Pet\"], \"tip\": [2, 1, 3, 2, 1], \"broj\": [10, 4, 12, 9, 5]})"
+    },
+    "expected": "{1: 10, 2: 4, 3: 12, 4: 14}"
+   }
+  ],
+  "14-6": [
+   {
+    "data": {
+     "defekti": "pd.DataFrame({\"smena\": [\"A\", \"B\", \"A\", \"B\", \"A\", \"B\"], \"masina\": [2, 1, 4, 3, 2, 1], \"dan\": [\"Uto\", \"Uto\", \"Cet\", \"Cet\", \"Pon\", \"Pon\"], \"tip\": [3, 1, 2, 3, 1, 1], \"broj\": [8, 1, 2, 5, 3, 1]})"
+    },
+    "expected": "[25.0, 10.0, 65.0]"
+   },
+   {
+    "data": {
+     "defekti": "pd.DataFrame({\"smena\": [\"B\", \"A\", \"A\", \"B\", \"A\"], \"masina\": [1, 2, 3, 4, 4], \"dan\": [\"Pet\", \"Pon\", \"Pet\", \"Sre\", \"Pet\"], \"tip\": [2, 1, 3, 2, 1], \"broj\": [10, 4, 12, 9, 5]})"
+    },
+    "expected": "[22.5, 47.5, 30.0]"
+   }
+  ],
+  "14-7": [
+   {
+    "data": {
+     "defekti": "pd.DataFrame({\"smena\": [\"A\", \"B\", \"A\", \"B\", \"A\", \"B\"], \"masina\": [2, 1, 4, 3, 2, 1], \"dan\": [\"Uto\", \"Uto\", \"Cet\", \"Cet\", \"Pon\", \"Pon\"], \"tip\": [3, 1, 2, 3, 1, 1], \"broj\": [8, 1, 2, 5, 3, 1]})"
+    },
+    "expected": "Uto 9 45.0"
+   },
+   {
+    "data": {
+     "defekti": "pd.DataFrame({\"smena\": [\"B\", \"A\", \"A\", \"B\", \"A\"], \"masina\": [1, 2, 3, 4, 4], \"dan\": [\"Pet\", \"Pon\", \"Pet\", \"Sre\", \"Pet\"], \"tip\": [2, 1, 3, 2, 1], \"broj\": [10, 4, 12, 9, 5]})"
+    },
+    "expected": "Pet 27 67.5"
+   }
+  ],
+  "14-8": [
+   {
+    "data": {
+     "defekti": "pd.DataFrame({\"smena\": [\"A\", \"B\", \"A\", \"B\", \"A\", \"B\"], \"masina\": [2, 1, 4, 3, 2, 1], \"dan\": [\"Uto\", \"Uto\", \"Cet\", \"Cet\", \"Pon\", \"Pon\"], \"tip\": [3, 1, 2, 3, 1, 1], \"broj\": [8, 1, 2, 5, 3, 1]})"
+    },
+    "expected": "['Cet', 'Pon', 'Uto']\n[[0, 0, 5, 2], [1, 3, 0, 0], [1, 8, 0, 0]]"
+   },
+   {
+    "data": {
+     "defekti": "pd.DataFrame({\"smena\": [\"B\", \"A\", \"A\", \"B\", \"A\"], \"masina\": [1, 2, 3, 4, 4], \"dan\": [\"Pet\", \"Pon\", \"Pet\", \"Sre\", \"Pet\"], \"tip\": [2, 1, 3, 2, 1], \"broj\": [10, 4, 12, 9, 5]})"
+    },
+    "expected": "['Pet', 'Pon', 'Sre']\n[[10, 0, 12, 5], [0, 4, 0, 0], [0, 0, 0, 9]]"
+   }
+  ],
+  "14-9": [
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Pol\": [\"Z\", \"M\", \"Z\", \"M\", \"Z\"], \"Prihod\": [25, 26, 75, 100, 50], \"Posete\": [9, 2, 4, 8, 5]})"
+    },
+    "expected": "['M', 'Z']\n[[2.0, 5.0, 8.0], [4.0, 6.0, 9.0]]"
+   },
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Pol\": [\"M\", \"M\", \"Z\", \"Z\", \"Z\", \"M\"], \"Prihod\": [10, 15, 90, 95, 99, 51], \"Posete\": [1, 1, 7, 3, 2, 4]})"
+    },
+    "expected": "['M', 'Z']\n[[1.0, 2.0, 4.0], [2.0, 4.0, 7.0]]"
+   }
+  ],
+  "14-10": [
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Pol\": [\"Z\", \"M\", \"Z\", \"M\", \"Z\"], \"Prihod\": [25, 26, 75, 100, 50], \"Posete\": [9, 2, 4, 8, 5]})"
+    },
+    "expected": "[1, 2, 1, 1]"
+   },
+   {
+    "data": {
+     "df": "pd.DataFrame({\"Pol\": [\"M\", \"M\", \"Z\", \"Z\", \"Z\", \"M\"], \"Prihod\": [10, 15, 90, 95, 99, 51], \"Posete\": [1, 1, 7, 3, 2, 4]})"
+    },
+    "expected": "[2, 0, 1, 3]"
+   }
+  ],
+  "14-11": [
+   {
+    "data": {
+     "df": "pd.DataFrame({\"cena\": [5.0, 6.0, 7.0], \"napojnica\": [None, 1.0, 2.0]})"
+    },
+    "expected": "1\n[1.5, 1.0, 2.0]"
+   },
+   {
+    "data": {
+     "df": "pd.DataFrame({\"cena\": [5.0, 6.0, 7.0, 8.0], \"napojnica\": [None, None, None, 6.0]})"
+    },
+    "expected": "3\n[6.0, 6.0, 6.0, 6.0]"
+   }
+  ],
+  "14-12": [
+   {
+    "data": {
+     "voznje": "pd.DataFrame({\"placanje\": [\"kes\", \"kartica\", \"kes\"], \"cena\": [10.0, 20.0, 40.0], \"napojnica\": [1.0, 5.0, 2.0]})"
+    },
+    "expected": "{'kartica': 25.0, 'kes': 7.5}"
+   },
+   {
+    "data": {
+     "voznje": "pd.DataFrame({\"placanje\": [\"kartica\", \"kartica\", \"cek\"], \"cena\": [50.0, 10.0, 8.0], \"napojnica\": [5.0, 4.0, 2.0]})"
+    },
+    "expected": "{'cek': 25.0, 'kartica': 25.0}"
+   }
+  ],
+  "15-1": [
+   {
+    "data": {
+     "kocke": "np.random.RandomState(5).randint(1, 7, size=(10000, 2))"
+    },
+    "expected": "0.165"
+   },
+   {
+    "data": {
+     "kocke": "np.random.RandomState(77).randint(1, 7, size=(10000, 2))"
+    },
+    "expected": "0.165"
+   }
+  ],
+  "15-2": [
+   {
+    "data": {
+     "kocke": "np.random.RandomState(5).randint(1, 7, size=(100000, 3))"
+    },
+    "expected": "-0.085"
+   },
+   {
+    "data": {
+     "kocke": "np.random.RandomState(77).randint(1, 7, size=(100000, 3))"
+    },
+    "expected": "-0.079"
+   }
+  ],
+  "15-3": [
+   {
+    "opis": "jedna_partija() 8 puta, posle np.random.seed(5)",
+    "call": "(np.random.seed(5), [jedna_partija() for _ in range(8)])[1]",
+    "expected": "[15, 7, 7, 3, 19, 15, 13, 5]"
+   }
+  ],
+  "15-4": [
+   {
+    "data": {
+     "km": "np.random.RandomState(5).normal(32000, 6000, 100000)"
+    },
+    "expected": "15.232 0.122"
+   }
+  ],
+  "15-5": [
+   {
+    "data": {
+     "p": "np.random.RandomState(5).choice([-3, 0, 2, 4], size=(50000, 4))"
+    },
+    "expected": "41.99 5.15"
+   }
+  ],
+  "15-6": [
+   {
+    "data": {
+     "D": "np.random.RandomState(5).choice([15, 20], size=20000)"
+    },
+    "expected": "20"
+   },
+   {
+    "data": {
+     "D": "np.random.RandomState(5).choice([30, 35], size=20000, p=[0.1, 0.9])"
+    },
+    "expected": "35"
+   }
+  ],
+  "15-7": [
+   {
+    "data": {
+     "auto": "np.random.RandomState(5).choice([0, 1, 2], size=100000, p=[0.6, 0.3, 0.1])",
+     "izbor": "np.random.RandomState(6).choice([0, 1, 2], size=100000, p=[0.8, 0.1, 0.1])"
+    },
+    "expected": "0.52 0.48"
+   }
+  ],
+  "15-8": [
+   {
+    "data": {
+     "B": "np.random.RandomState(5).uniform(80, 105, 50000)",
+     "C": "np.random.RandomState(6).uniform(70, 110, 50000)"
+    },
+    "expected": "10.68 0.6"
+   }
+  ],
+  "15-9": [
+   {
+    "call": "najduzi_niz([0, 0])",
+    "expected": "0"
+   },
+   {
+    "call": "najduzi_niz([1, 1, 1, 1])",
+    "expected": "4"
+   },
+   {
+    "call": "najduzi_niz([1, 1, 0, 1, 1, 1])",
+    "expected": "3"
+   }
+  ],
+  "15-10": [
+   {
+    "opis": "koliko() 12 puta, posle np.random.seed(5)",
+    "call": "(np.random.seed(5), [koliko() for _ in range(12)])[1]",
+    "expected": "[2, 2, 2, 2, 4, 3, 4, 2, 4, 3, 2, 4]"
+   }
+  ],
+  "15-11": [
+   {
+    "opis": "do_dve_sestice() 6 puta, posle np.random.seed(5)",
+    "call": "(np.random.seed(5), [do_dve_sestice() for _ in range(6)])[1]",
+    "expected": "[215, 140, 4, 14, 17, 5]"
+   }
+  ],
+  "15-12": [
+   {
+    "opis": "igra() 6 puta, posle np.random.seed(5)",
+    "call": "(np.random.seed(5), [igra() for _ in range(6)])[1]",
+    "expected": "[0, 0, 100, 0, 0, 0]"
+   }
+  ],
+  "16-6": [
+   {
+    "data": {
+     "b": "[230, 170, 1500, 250]"
+    },
+    "expected": "170.8 300.0 176.2 73.8"
+   },
+   {
+    "data": {
+     "b": "[220, 160, 1500, 230]"
+    },
+    "expected": "154.2 300.0 161.3 68.8"
+   }
+  ],
+  "16-7": [
+   {
+    "data": {
+     "c": "[-200, -60, 18, 12]"
+    },
+    "expected": "67.6"
+   },
+   {
+    "data": {
+     "c": "[-240, -60, 20, 10]"
+    },
+    "expected": "83.8"
+   }
+  ],
+  "16-8": [
+   {
+    "data": {
+     "c": "[-220, -60, 18, 12]",
+     "b": "[220, 160, 1300, 250]"
+    },
+    "expected": "['krojenje', 'sivenje', 'prekovremeni']"
+   },
+   {
+    "data": {
+     "c": "[-220, -60, 18, 12]",
+     "b": "[800, 160, 1500, 250]"
+    },
+    "expected": "['sivenje', 'koza']"
+   }
+  ],
+  "16-9": [
+   {
+    "data": {
+     "b": "[220, 160, 1500, 231]"
+    },
+    "expected": "48206.2"
+   },
+   {
+    "data": {
+     "c": "[-210, -50, 18, 12]",
+     "b": "[230, 170, 1500, 251]"
+    },
+    "expected": "46846.2"
+   }
+  ],
+  "16-10": [
+   {
+    "data": {
+     "T": "[[2, 7, 4], [3, 6, 1]]"
+    },
+    "expected": "530.0"
+   },
+   {
+    "data": {
+     "T": "[[8, 2, 5], [1, 9, 7]]"
+    },
+    "expected": "410.0"
+   }
+  ],
+  "16-11": [
+   {
+    "data": {
+     "dobit": "[20, 5, 6, 7]",
+     "cena": "[9, 3, 3, 4]"
+    },
+    "expected": "['A']"
+   },
+   {
+    "data": {
+     "dobit": "[4, 9, 3, 8]",
+     "cena": "[2, 6, 3, 4]"
+    },
+    "expected": "['B', 'D']"
+   }
+  ]
+ },
+ "checker": "\nimport ast, io, json, sys\n\nclass _Stop(BaseException):\n    pass\n\nclass _Buffer(io.StringIO):\n    def write(self, s):\n        if self.tell() > 100000:      # beskonacna petlja sa print-om\n            raise _Stop\n        return super().write(s)\n\ndef _values(data):\n    \"\"\"Vrednosti se racunaju ovde, da ne zavise od toga sta je igrac uvezao.\"\"\"\n    space = {}\n    text = \" \".join(data.values())\n    if \"np.\" in text:\n        import numpy\n        space[\"np\"] = numpy\n    if \"pd.\" in text:\n        import pandas\n        space[\"pd\"] = pandas\n    return {name: eval(value, space) for name, value in data.items()}\n\ndef _one(code, test):\n    space = {\"__name__\": \"__main__\"}\n    try:\n        shell = get_ipython()         # desktop: kod moze da ima %naredbe\n        code = shell.transform_cell(code)\n        space[\"get_ipython\"] = get_ipython\n    except NameError:\n        pass\n    tree = ast.parse(code)\n    data = _values(test.get(\"data\", {}))\n    missing = set(data)\n    for node in tree.body:            # menja se samo prva dodela svake promenljive\n        target = node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else getattr(node, \"target\", None)\n        name = getattr(target, \"id\", None)\n        if isinstance(node, (ast.Assign, ast.AnnAssign)) and name in missing:\n            missing.discard(name)\n            space[\"_test_\" + name] = data[name]\n            node.value = ast.copy_location(ast.Name(\"_test_\" + name, ast.Load()), target)\n    if missing:\n        return {\"out\": \"\", \"missing\": sorted(missing)}\n    last = None\n    if tree.body and isinstance(tree.body[-1], ast.Expr):   # kao Jupyter: poslednji izraz se ispisuje\n        last = ast.Expression(tree.body.pop().value)\n    plt = sys.modules.get(\"matplotlib.pyplot\")\n    if plt:                           # plt.show() bi zatvorio sliku pre provere\n        show, plt.show = plt.show, lambda *a, **k: None\n    old = sys.stdout\n    sys.stdout = buffer = _Buffer()\n    error = \"\"\n    try:\n        exec(compile(ast.fix_missing_locations(tree), \"<code>\", \"exec\"), space)\n        if last is not None:\n            value = eval(compile(ast.fix_missing_locations(last), \"<code>\", \"eval\"), space)\n            if value is not None:\n                print(repr(value))\n        if \"call\" in test:\n            sys.stdout = buffer = _Buffer()                 # vazi samo rezultat poziva\n            print(eval(test[\"call\"], space))\n    except (Exception, SystemExit, _Stop) as e:\n        error = \"previše ispisa\" if isinstance(e, _Stop) else type(e).__name__\n    finally:\n        sys.stdout = old\n        if plt:\n            plt.show = show\n            plt.close(\"all\")\n    return {\"out\": buffer.getvalue()[:5000] + error}\n\ndef _all(text):\n    code, tests = json.loads(text)\n    print(\"@@CHECK@@\" + json.dumps([_one(code, t) for t in tests]))\n"
 };

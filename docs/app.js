@@ -17,7 +17,21 @@ const store = {
 const progress = {
   // v2: spratovi su prenumerisani, pa se stari napredak ne racuna
   solved: new Set(store.get("pyhotel.solved.v2", [])),
-  mark(f, l) { this.solved.add(`${f}-${l}`); store.set("pyhotel.solved.v2", [...this.solved].sort()); },
+  pet: store.get("pyhotel.pet", null),   // [sprat, "cat" ili "dog"]
+  mark(f, l) {   // kad je zavrsen ceo sprat, na njega dolazi pas ili macka (50/50), a sa prethodnog odlazi
+    const before = this.doneCount(f);
+    this.solved.add(`${f}-${l}`);
+    if (before < LEVELS && this.doneCount(f) >= LEVELS) this.setPet(f);
+    store.set("pyhotel.solved.v2", [...this.solved].sort());
+  },
+  setPet(f) { this.pet = [f, Math.random() < 0.5 ? "cat" : "dog"]; store.set("pyhotel.pet", this.pet); },
+  // ljubimac ostaje ako je njegov sprat zavrsen; inace ide na najvisi zavrsen sprat (uvoz, stariji napredak)
+  checkPet() {
+    const p = this.pet;
+    if (Array.isArray(p) && ["cat", "dog"].includes(p[1]) && this.doneCount(p[0]) >= LEVELS) return;
+    this.pet = null;
+    for (let f = LESSONS.length; f >= 1; f--) if (this.doneCount(f) >= LEVELS) return this.setPet(f);
+  },
   is(f, l) { return this.solved.has(`${f}-${l}`); },
   // isti fajl koji pravi i cita desktop verzija (progress.py)
   exportText() { return JSON.stringify({ app: "pyhotel", solved: [...this.solved].sort() }, null, 1); },
@@ -28,11 +42,13 @@ const progress = {
     let added = 0;
     for (let f = 1; f <= LESSONS.length; f++) for (let l = 1; l <= LEVELS; l++)
       if (d.solved.includes(`${f}-${l}`) && !this.is(f, l)) { this.solved.add(`${f}-${l}`); added++; }
-    if (added) store.set("pyhotel.solved.v2", [...this.solved].sort());
+    if (added) { store.set("pyhotel.solved.v2", [...this.solved].sort()); this.checkPet(); }
     return added;
   },
   doneCount(f) { let n = 0; while (n < LEVELS && this.is(f, n + 1)) n++; return n; },
 };
+
+progress.checkPet();
 
 /* ---------------- tabovi ---------------- */
 function showTab(name) {
@@ -182,6 +198,23 @@ const hotel = (() => {
     const bx2 = BX + BW - 4 - 8 - bw2, by2 = y + FLOOR_H - 4 - 6 - 18;
     fr(bx2, by2, bw2, 18, DARK);
     ctx.fillStyle = "#fff"; ctx.fillText(badge, bx2 + bw2 / 2, by2 + 10);
+    if (progress.pet && progress.pet[0] === i + 1) paintPet(bx, by, progress.pet[1]);
+  }
+
+  // Pas ili macka na tabli poslednjeg zavrsenog sprata (isto kao _paint_pet u hotel.py)
+  // telo, dva polozaja repa i boje; jedan znak je 2x2 piksela
+  const PETS = {
+    cat: [["..D......D..", ".DaD....DaD.", ".DpaDDDDapD.", ".DaaaaaaaaD.", ".DaeaaaaeaD.", ".DaaappaaaD.", "..DawwwwaD..", "..DDaaaaDD..", ".DaaaaaaaaD.", ".DaabaabaaD.", ".DaaaaaaaaD.", ".DawwDDwwaD.", "..DDDDDDDD.."],
+      [[".DD.", "DaaD", ".DaD", ".DaD", "DaaD", "aaD.", "DD.."], ["DD..", "aaD.", "DaaD", ".DaD", "DaaD", "aaD.", "DD.."]],
+      {"D": "#0d1828", "a": "#aab3c2", "b": "#7c8698", "w": "#ffffff", "p": "#ff9db5", "e": "#2f8f4e"}],
+    dog: [["...DDDDDD...", ".DDaaaaaaDD.", "DbbaaaaaabbD", "DbbaeaaeabbD", "DbbaaaaaabbD", "DbDawDDwaDbD", ".D.DwppwD.D.", "...DDaaDD...", "..DaaaaaaD..", ".DaaaaaaaaD.", ".DaawwwwaaD.", ".DawwDDwwaD.", "..DDDDDDDD.."],
+      [["....", ".DD.", "DaaD", "DaaD", "aaD.", "aD..", "D..."], ["....", "....", ".DDD", "DaaD", "aaaD", "aDD.", "D..."]],
+      {"D": "#0d1828", "a": "#f0d9a8", "b": "#8a5a2b", "w": "#ffffff", "p": "#ff7f9a", "e": "#101826"}],
+  };
+  function paintPet(bx, by, kind) {
+    const [body, tails, colors] = PETS[kind], x = Math.max(BX + 74, bx + 2), y0 = by - body.length * 2;
+    for (const [rows, dx, dy] of [[tails[Math.floor(tick / 16) % 2], 10, 6], [body, 0, 0]])
+      rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== ".") fr(x + (c + dx) * 2, y0 + (r + dy) * 2, 2, 2, colors[ch]); }));
   }
 
   function paintLobby(cx) {
@@ -518,6 +551,19 @@ function codeEditor(code, onRun, cls) {
   return (text) => { code.value = text; paint(); wrap.scrollTop = 0; };
 }
 
+// Ispis iz Pythona ide na stranicu u grupama. Posle svakog print-a posebno, 2000 redova bi
+// zamrzlo stranicu na vise od 6 sekundi.
+function outBuffer() {
+  let el = null, text = "", timer = 0;
+  const drop = () => { clearTimeout(timer); timer = 0; text = ""; };
+  const flush = () => {
+    const s = text;
+    drop();
+    if (s) { el.append(s); el.scrollTop = el.scrollHeight; }
+  };
+  return { drop, flush, add(target, s) { el = target; text += s; if (!timer) timer = setTimeout(flush, 30); } };
+}
+
 // Export: Chrome i Edge na racunaru pitaju gde da se sacuva; ostali browseri fajl preuzimaju
 // u svoju fasciklu. Vraca poruku gde je fajl, ili null ako je igrac odustao.
 async function saveFile(name, text, type) {
@@ -603,10 +649,28 @@ const csv = (() => {
   return { render, list: () => [...files.values()] };
 })();
 
+// Skriveni primeri za CHECK (checks.py): isto rade program i explain u checks.py
+const CHECK_MARK = "@@CHECK@@[";
+function checkProgram(code, tests) {
+  const data = JSON.stringify([code, tests]), text = JSON.stringify(tests);
+  // biblioteke za primere; Pyodide ih ucitava po ovim redovima
+  const libs = [["numpy", "np."], ["pandas", "pd."]].filter(([, s]) => text.includes(s)).map(([l]) => `import ${l}\n`).join("");
+  return `${libs}_check = {}\nexec(${JSON.stringify(window.HOTEL_DATA.checker)}, _check)\n_check['_all'](${JSON.stringify(data)})\n`;
+}
+function explainCheck(test, result) {
+  if (result.missing)
+    return `Ispis je tačan, ali CHECK proba i druge podatke, a nema početnog reda za: ${result.missing.join(", ")}\n` +
+      "Vrati taj red iz zadatka (npr. dugmetom BACK i ponovnim ulaskom), pa pritisni CHECK.";
+  const what = test.opis ? "Provereno: " + test.opis : test.call ? "Provereno: " + test.call
+    : "Provereno sa:\n" + Object.entries(test.data).map(([k, v]) => `${k} = ${v}`).join("\n");
+  return `Ispis za dati primer je tačan, ali za drugi primer nije.\n${what}\n\nTvoj rezultat:\n${result.out.trim() || "(nema ispisa)"}`;
+}
+
 const lab = (() => {
   let worker = null, running = false, checking = false, captured = "", expected = null, workerReady = false;
-  let isFree = false, runId = 0;
+  let isFree = false, runId = 0, checked = "";   // checked: kod za koji je pokrenut CHECK
   let plot = null, drawing = false;   // plot: crtez posle tacnog resenja (LP zadaci), drawing: upravo se crta
+  let tests = [], hidden = null;      // skriveni primeri i ispis njihove provere (null = ne radi se)
   const code = $("labCode"), out = $("labOut"), status = $("labStatus"), stdin = $("labStdinBox");
   const setCode = codeEditor(code, () => run(false), "numbered");
 
@@ -618,7 +682,7 @@ const lab = (() => {
       const m = e.data;
       if (m.id !== undefined && m.id !== runId) return;   // ostatak koda sa prethodnog ekrana
       if (m.t === "out") write(m.s);
-      else if (m.t === "status") status.textContent = m.s;
+      else if (m.t === "status") status.textContent = hidden === null ? m.s : "Proveravam na drugim primerima...";
       else if (m.t === "ready") { workerReady = true; status.textContent = "Python je spreman."; }
       else if (m.t === "figs") m.figs.forEach((b64) => { const im = new Image(); im.src = "data:image/png;base64," + b64; $("labImgs").appendChild(im); });
       else if (m.t === "fatal") { write("Python nije mogao da se ucita: " + m.s + "\n"); workerReady = false; setRunning(false); }
@@ -626,7 +690,11 @@ const lab = (() => {
     };
     worker.onerror = (e) => { write("[greska u radniku: " + (e.message || "nepoznata") + "]\n"); setRunning(false); };
   }
-  function write(s) { out.textContent += s; if (checking) captured += s; out.scrollTop = out.scrollHeight; }
+  const buffer = outBuffer();
+  function write(s) {
+    if (hidden !== null) { hidden += s; return; }   // proveru na skrivenim primerima igrac ne vidi
+    buffer.add(out, s); if (checking) captured += s;
+  }
 
   function setRunning(on) {
     running = on;
@@ -636,47 +704,68 @@ const lab = (() => {
 
   // Rezultat pise u traci ISPIS. true = tacno, false = netacno, pa se trazeni ispis
   // otvara ispod igracevog, null = jos nema provere
-  function showResult(ok) {
+  function showResult(ok, want = expected) {
     $("labStatus").hidden = ok !== null;   // na telefonu nema mesta za oba
     $("labVerdict").textContent = ok === null ? "" : ok ? "Tačno" : "Netačno";
     $("labVerdict").className = ok ? "good" : "bad";
     $("labOutName").textContent = ok === false ? "TVOJ ISPIS" : "ISPIS";
     $("labWantBox").hidden = ok !== false;
-    $("labWant").textContent = ok === false ? expected : "";
+    $("labWant").textContent = ok === false ? want : "";
   }
   // nov ispis vise ne odgovara trazenom; "Tacno" ostaje, zbog NEXT-a
   function clearWrong() { if (!$("labWantBox").hidden) showResult(null); }
 
   function run(isCheck) {
     if (running) return;
-    clearWrong();
+    clearWrong(); buffer.drop();
     if (!worker) newWorker();
     out.textContent = ""; $("labImgs").innerHTML = "";
-    checking = isCheck; captured = ""; drawing = false;
+    checking = isCheck; captured = ""; drawing = false; hidden = null;
     setRunning(true);
     status.textContent = "Pokrecem...";
+    checked = code.value;
     worker.postMessage({ t: "run", id: ++runId, files: isFree ? csv.list() : [], code: code.value, stdin: stdin.value ? stdin.value.split("\n") : [] });
   }
 
   function finish() {
+    buffer.flush();
     const wasChecking = checking;
     drawing = false;
     checking = false; setRunning(false);
+    if (hidden !== null) { const text = hidden; hidden = null; return judge(text); }
     if (!wasChecking || expected === null) return;
-    if (sameOutput(captured, expected)) {
-      $("labNext").hidden = false;
-      showResult(true);
-      progress.mark(cur.floor, cur.level);
-      if (plot) { drawing = true; setRunning(true); worker.postMessage({ t: "run", id: ++runId, code: plot }); }
-    } else {
-      showResult(false);
-    }
+    if (!sameOutput(captured, expected)) return showResult(false);
+    if (!tests.length) return pass();
+    hidden = "";
+    setRunning(true);
+    worker.postMessage({ t: "run", id: ++runId, code: checkProgram(checked, tests) });
   }
 
-  function stop() { if (!running) return; newWorker(); setRunning(false); checking = false; out.textContent += "\n[zaustavljeno]"; }
-  function reset() { clearWrong(); newWorker(); setRunning(false); checking = false; out.textContent = "Python restarted."; $("labImgs").innerHTML = ""; }
+  // resen zadatak: NEXT, "Tacno" i crtez ako ga zadatak ima
+  function pass() {
+    $("labNext").hidden = false;
+    showResult(true);
+    progress.mark(cur.floor, cur.level);
+    if (plot) { drawing = true; setRunning(true); worker.postMessage({ t: "run", id: ++runId, code: plot }); }
+  }
 
-  function start(title, sub, taskText, starter, exp, free, plotCode = null) {
+  // rezultati skrivenih primera; prikazuje se prvi koji ne prolazi
+  function judge(text) {
+    const say = (s) => { buffer.add(out, "\n" + s + "\n"); buffer.flush(); };
+    if (!text.includes(CHECK_MARK)) return say("[Provera je prekinuta.]");
+    const results = JSON.parse("[" + text.split(CHECK_MARK)[1].split("\n")[0]);
+    const i = tests.findIndex((t, k) => results[k].missing || !sameOutput(results[k].out, t.expected));
+    if (i < 0) return pass();
+    say(explainCheck(tests[i], results[i]));
+    if (!results[i].missing) showResult(false, tests[i].expected);
+  }
+
+  function stop() { if (!running) return; hidden = null; newWorker(); buffer.flush(); setRunning(false); checking = false; out.textContent += "\n[zaustavljeno]"; }
+  function reset() { hidden = null; clearWrong(); buffer.drop(); newWorker(); setRunning(false); checking = false; out.textContent = "Python restarted."; $("labImgs").innerHTML = ""; }
+
+  function start(title, sub, taskText, starter, exp, free, plotCode = null, checks = []) {
+    tests = checks; hidden = null;
+    buffer.drop();
     if (running && !drawing) newWorker();   // kod sa prethodnog ekrana mozda nikad ne bi stao
     isFree = free; plot = plotCode; drawing = false; runId++;
     expected = exp; checking = false; showResult(null);
@@ -713,7 +802,7 @@ const lab = (() => {
   return { start, openFree };
 })();
 
-function loadTask(title, sub, t) { lab.start(title, sub, t.text, t.starter, t.expected, false, t.plot); }
+function loadTask(title, sub, t) { lab.start(title, sub, t.text, t.starter, t.expected, false, t.plot, window.HOTEL_DATA.checks[`${cur.floor}-${cur.level}`]); }
 
 // Slobodan rad bez zadatka: Code Lab ili notebook. Izbor se pamti dok je stranica otvorena.
 let freeMode = "lab";
@@ -735,6 +824,8 @@ const notebook = (() => {
   const box = $("nbCells"), status = $("nbStatus");
   let worker = null, cells = [], queue = [], active = null, n = 0;   // active: celija koja se izvrsava
 
+  const buffer = outBuffer();
+
   const note = (extra) => { $("nbTask").textContent = INTRO + (extra ? "\n" + extra : ""); };
 
   function newWorker() {
@@ -747,12 +838,13 @@ const notebook = (() => {
       else if (m.t === "fatal") {
         const s = "Python nije mogao da se ucita: " + m.s;
         status.textContent = s;
-        if (active) { active.out.textContent += s; active.count.textContent = "[ ]"; }
+        if (active) { buffer.flush(); active.out.append(s); active.count.textContent = "[ ]"; }
         active = null; dropQueue(); buttons();
       } else if (!active) return;
-      else if (m.t === "out") active.out.textContent += m.s;
+      else if (m.t === "out") buffer.add(active.out, m.s);
       else if (m.t === "figs") m.figs.forEach((b64) => { const im = new Image(); im.src = "data:image/png;base64," + b64; active.imgs.appendChild(im); });
       else if (m.t === "done") {
+        buffer.flush();
         active.count.textContent = `[${++n}]`;
         active = null; status.textContent = "Python je spreman.";
         if (!m.ok) dropQueue();     // posle greske se preostale celije ne pokrecu
@@ -838,6 +930,7 @@ const notebook = (() => {
 
   // Pyodide ne moze da se prekine, pa i STOP pravi nov Python
   function restart(why) {
+    buffer.drop();
     active = null; queue = []; n = 0;
     cells.forEach((c) => (c.count.textContent = "[ ]"));
     newWorker(); buttons(); note(why + ": pokreni ćelije ponovo.");
@@ -850,7 +943,7 @@ const notebook = (() => {
     if (msg) csv.render(msg);
   };
   $("nbAll").onclick = () => enqueue(cells);
-  $("nbStop").onclick = () => { if (active) { active.out.textContent += "\n[zaustavljeno]"; restart("Python je zaustavljen i promenljive su obrisane"); } };
+  $("nbStop").onclick = () => { if (active) { buffer.flush(); active.out.append("\n[zaustavljeno]"); restart("Python je zaustavljen i promenljive su obrisane"); } };
   $("nbReset").onclick = () => restart("Python je restartovan");
   $("nbBack").onclick = goHotel;
 
