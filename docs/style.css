@@ -138,6 +138,14 @@ h2.big { font-size: 16px; }
 .modes .ybtn { padding: 8px; }
 .modes .ybtn:not(.on) { background: transparent; color: #b9cbe4; }
 .modes .ybtn:not(.on):hover { background: #2b4468; }
+.files {
+  flex: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 0 8px 8px;
+  background: var(--navy); color: #b9cbe4; font: 13px Consolas, "Courier New", monospace;
+}
+.files span { background: #26405f; color: #fff; padding: 0 0 0 8px; word-break: break-all; display: flex; align-items: center; }
+.files button { background: none; border: 0; color: #ff8a8a; font: inherit; padding: 6px 10px; cursor: pointer; }
+.files p { flex-basis: 100%; margin: 0; }
+.files p.bad { color: #ff8a8a; }
 .names { flex: 1; min-width: 0; padding-left: 6px; }
 #labTitle { color: var(--yellow); font-size: 10px; }
 #labSub { color: #b9cbe4; font-size: 8px; margin-top: 6px; }

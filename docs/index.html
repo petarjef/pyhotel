@@ -75,14 +75,17 @@
         </div>
       </div>
 
+      <input type="file" id="csvInput" accept=".csv,.tsv,.txt,text/csv" multiple hidden>
       <div id="v-lab" class="view lab" hidden>
         <div class="bar">
           <button class="ybtn" id="labBack">&lt; BACK</button>
           <div class="names"><div id="labTitle"></div><div id="labSub"></div></div>
+          <button class="ybtn ghost" id="labCsv">+ CSV</button>
           <div class="modes" id="labModes" role="group" aria-label="Code Lab ili notebook">
             <button class="ybtn on" aria-pressed="true">CODE LAB</button><button class="ybtn" aria-pressed="false">NOTEBOOK</button>
           </div>
         </div>
+        <div class="files" id="labFiles" hidden></div>
         <div id="labTask"></div>
         <div class="strip">
           <span>KOD</span>
@@ -112,10 +115,12 @@
         <div class="bar">
           <button class="ybtn" id="nbBack">&lt; BACK</button>
           <span class="gap"></span>
+          <button class="ybtn ghost" id="nbCsv">+ CSV</button>
           <div class="modes" id="nbModes" role="group" aria-label="Code Lab ili notebook">
             <button class="ybtn" aria-pressed="false">CODE LAB</button><button class="ybtn on" aria-pressed="true">NOTEBOOK</button>
           </div>
         </div>
+        <div class="files" id="nbFiles" hidden></div>
         <div id="nbTask"></div>
         <div class="strip">
           <span>ĆELIJE</span>

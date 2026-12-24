@@ -287,6 +287,7 @@ Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka s
 | `getTask`, `showLevels`, `loadQuiz` | Isto kao `get_task`, `LevelsPage`, `QuizPage` |
 | `lab` | Upravlja Web Workerom: RUN, CHECK, STOP, RESET, `input()` |
 | `notebook` | Ćelije sa zajedničkom memorijom (kao `cells.py`), u posebnom Workeru; `keep: true` u poruci čuva `__main__` između ćelija. STOP pravi nov Worker, pa briše promenljive |
+| `csv` | Dugme + CSV u Code Labu i notebook‑u (do 20 MB po fajlu). Čuva samo `File` objekte, bez sadržaja i bez upisa u browser, pa zatvaranje ili osvežavanje stranice briše sve. Desktop verziji ne treba, jer Python tamo čita sa diska |
 | `highlight`, `codeEditor` | Boje za Python (ista pravila kao `highlight.py`) i editor: ispod providnog `<textarea>` stoji isti tekst u boji |
 | `sameOutput` | Poređenje ispisa; `LENIENT_NUMBERS` tretira `20` i `20.0` kao isto |
 | `chat` | Gemini preko `fetch` i čitanja *Server‑Sent Events* toka |
@@ -299,6 +300,7 @@ Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka s
 5. Biblioteke: `loadPackagesFromImports(kod)` sam pronađe i učita `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`.
 6. **Grafikoni**: `__grab_figs()` svaku otvorenu matplotlib figuru sačuva kao PNG (base64) i pošalje stranici koja ih prikaže.
 7. **STOP / RESET**: Pyodide se ne može prekinuti iznutra, pa se **ceo Worker ubije (`terminate`) i napravi nov**. Svako pokretanje dobija nov, prazan `__main__` modul, pa promenljive iz prošlog ne ostaju.
+8. **CSV fajlovi**: pre svakog pokretanja `syncFiles` upiše nove fajlove u `/home/pyodide/`, a uklonjene obriše. Zadaci ne dobijaju fajlove.
 
 Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `done`, `fatal`.
 

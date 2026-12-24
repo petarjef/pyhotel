@@ -287,6 +287,7 @@ Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries c
 | `getTask`, `showLevels`, `loadQuiz` | Same as `get_task`, `LevelsPage`, `QuizPage` |
 | `lab` | Manages the Web Worker: RUN, CHECK, STOP, RESET, `input()` |
 | `notebook` | Cells with shared memory (like `cells.py`), in a separate Worker; `keep: true` in the message keeps `__main__` between cells. STOP creates a new Worker, so it clears the variables |
+| `csv` | The + CSV button in the Code Lab and notebook (up to 20 MB per file). It keeps only `File` objects, not their content, and stores nothing in the browser, so closing or reloading the page clears everything. The desktop version does not need it, since Python reads from disk there |
 | `highlight`, `codeEditor` | Python colours (same rules as `highlight.py`) and the editor: the same text in colour sits under a transparent `<textarea>` |
 | `sameOutput` | Output comparison; `LENIENT_NUMBERS` treats `20` and `20.0` as equal |
 | `chat` | Gemini via `fetch` and reading a *Server-Sent Events* stream |
@@ -299,6 +300,7 @@ Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries c
 5. Libraries: `loadPackagesFromImports(code)` finds and loads `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib` automatically.
 6. **Plots**: `__grab_figs()` saves every open matplotlib figure as PNG (base64) and sends it to the page, which displays it.
 7. **STOP / RESET**: Pyodide cannot be interrupted from inside, so the **whole Worker is killed (`terminate`) and a new one is created**. Each run gets a new, empty `__main__` module, so variables never carry over from the previous run.
+8. **CSV files**: before each run `syncFiles` writes new files to `/home/pyodide/` and deletes removed ones. Tasks get no files.
 
 Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `done`, `fatal`.
 

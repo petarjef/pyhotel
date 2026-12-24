@@ -97,6 +97,28 @@ function cleanTrace(msg) {
   return msg.replace(/ {2}File "\/lib\/python[^"]*_pyodide[^"]*"[^\n]*\n(?: {4}[^\n]*\n)*/g, "");
 }
 
+// CSV fajlovi sa stranice: nov ili zamenjen se upise pored koda, a uklonjen se obrise.
+// Zive samo u memoriji ovog radnika, pa nestaju sa njim.
+const HOME = "/home/pyodide/";
+const written = new Map();
+async function syncFiles(files) {
+  const names = new Set(files.map((f) => f.name));
+  for (const name of [...written.keys()]) {
+    if (names.has(name)) continue;
+    written.delete(name);
+    try { py.FS.unlink(HOME + name); } catch (_) {}   // kod ga je mozda vec obrisao
+  }
+  for (const f of files) {
+    const id = f.size + "/" + f.lastModified;
+    if (written.get(f.name) === id) continue;
+    let data;
+    try { data = await f.arrayBuffer(); }
+    catch (_) { throw new Error(`Fajl ${f.name} je u međuvremenu promenjen ili obrisan na računaru. Dodaj ga ponovo.`); }
+    py.FS.writeFile(HOME + f.name, new Uint8Array(data));
+    written.set(f.name, id);
+  }
+}
+
 onmessage = async (e) => {
   const m = e.data;
   if (m.t !== "run") return;
@@ -108,6 +130,7 @@ onmessage = async (e) => {
   stdinLines = m.stdin || [];
   let ok = false;
   try {
+    await syncFiles(m.files || []);
     await py.loadPackagesFromImports(m.code, {
       messageCallback: (s) => postMessage({ t: "status", s }),
       errorCallback: (s) => postMessage({ t: "status", s }),

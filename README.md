@@ -63,6 +63,8 @@ and `python verify_tasks.py` (checks every task and quiz). More in `documentatio
 
 Nothing to install, it runs in your browser. The first time you run code, the page loads Python, which takes a few seconds. The first time you use NumPy, Matplotlib, Pandas, SciPy or scikit-learn, those libraries are loaded as well, which can take longer on a slow connection. After that it is quick. If your code uses `input()`, type the answers in the box under the editor, one per line. Your progress is saved in your browser, and the Gemini key for the AI tutor stays in your browser too.
 
+To use your own data, press **+ CSV** in the Code Lab or the notebook, choose a file (up to 20 MB) and read it by name: `pd.read_csv("data.csv")`. The file never leaves your browser and is gone when you close or reload the page. In the Windows version, give the full path instead: `pd.read_csv(r"C:\Users\you\data.csv")`.
+
 ## Monty Python (AI tutor)
 
 Open **Help AI**, press **ACCOUNT**, then **GET KEY** to create a free Gemini

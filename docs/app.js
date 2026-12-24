@@ -428,6 +428,45 @@ function codeEditor(code, onRun, cls) {
   return (text) => { code.value = text; paint(); wrap.scrollTop = 0; };
 }
 
+/* ---------------- CSV fajlovi ---------------- */
+// Zajednicki za Code Lab i notebook. Cuva se samo veza ka fajlu (File), ne i sadrzaj: Python ga
+// procita tek na RUN (syncFiles u pyworker.js). Nista se ne upisuje u browser, pa zatvaranje
+// ili osvezavanje stranice brise sve.
+const csv = (() => {
+  const MAX_MB = 20;
+  const files = new Map(), input = $("csvInput");
+
+  function render(msg = "", bad = false) {
+    for (const id of ["labFiles", "nbFiles"]) {
+      const row = $(id);
+      row.innerHTML = "";
+      row.hidden = (!files.size && !msg) || (id === "labFiles" && $("labModes").hidden);   // ne u zadacima
+      for (const name of files.keys()) {
+        const chip = document.createElement("span"), x = document.createElement("button");
+        chip.textContent = name; x.textContent = "×"; x.setAttribute("aria-label", "Ukloni " + name);
+        x.onclick = () => { files.delete(name); render(); };
+        chip.appendChild(x); row.appendChild(chip);
+      }
+      if (msg) {
+        const p = document.createElement("p");
+        p.textContent = msg; p.classList.toggle("bad", bad); row.appendChild(p);
+      }
+    }
+  }
+  input.onchange = () => {
+    let bad = "", last = "";
+    for (const f of input.files) {
+      if (!/\.(csv|tsv|txt)$/i.test(f.name)) bad = `${f.name} nije CSV fajl.`;
+      else if (f.size > MAX_MB * 1024 * 1024) bad = `${f.name} je veći od ${MAX_MB} MB.`;
+      else { files.set(f.name, f); last = f.name; }
+    }
+    input.value = "";   // da isti fajl moze ponovo da se izabere
+    render(bad || (last && `Učitaj ga sa: pd.read_csv("${last}")`), !!bad);
+  };
+  $("labCsv").onclick = $("nbCsv").onclick = () => input.click();
+  return { render, list: () => [...files.values()] };
+})();
+
 const lab = (() => {
   let worker = null, running = false, checking = false, captured = "", expected = null, workerReady = false;
   let isFree = false, freeCode = "";   // freeCode: kod iz slobodnog laba, dok je na ekranu zadatak
@@ -478,7 +517,7 @@ const lab = (() => {
     checking = isCheck; captured = "";
     setRunning(true);
     status.textContent = "Pokrecem...";
-    worker.postMessage({ t: "run", code: code.value, stdin: stdin.value ? stdin.value.split("\n") : [] });
+    worker.postMessage({ t: "run", files: isFree ? csv.list() : [], code: code.value, stdin: stdin.value ? stdin.value.split("\n") : [] });
   }
 
   function finish() {
@@ -504,7 +543,7 @@ const lab = (() => {
     $("labTitle").textContent = title; $("labSub").textContent = sub;
     $("labTask").textContent = taskText;
     setCode(starter); out.textContent = ""; $("labImgs").innerHTML = "";
-    $("labCheck").hidden = free; $("labModes").hidden = !free; $("labNext").hidden = true;
+    $("labCheck").hidden = free; $("labModes").hidden = $("labCsv").hidden = !free; csv.render(); $("labNext").hidden = true;
     stdin.value = ""; syncStdin();
     showView("play", "v-lab");
     if (!worker) newWorker();   // zagrej Python dok korisnik cita zadatak
@@ -590,7 +629,7 @@ const notebook = (() => {
     if (!worker) newWorker();
     active.out.textContent = ""; active.imgs.innerHTML = "";
     status.textContent = "Pokrecem...";
-    worker.postMessage({ t: "run", keep: true, code: active.code.value, stdin: active.stdin.value ? active.stdin.value.split("\n") : [] });
+    worker.postMessage({ t: "run", keep: true, files: csv.list(), code: active.code.value, stdin: active.stdin.value ? active.stdin.value.split("\n") : [] });
   }
 
   function addCell() {
