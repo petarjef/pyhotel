@@ -26,6 +26,9 @@ class _Out:
 sys.stdout = sys.stderr = _Out()
 os.environ["MPLBACKEND"] = "AGG"
 warnings.filterwarnings("ignore", message=".*non-interactive.*")
+# poruka "building the font cache" bi inace usla u ispis i CHECK bi odbio tacno resenje
+import logging
+logging.getLogger("matplotlib.font_manager").setLevel(logging.ERROR)
 
 import ast, traceback
 _ns = globals()

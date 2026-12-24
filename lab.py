@@ -21,6 +21,10 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
+# Poruka Matplotlib-a "building the font cache" bi inace usla u ispis i CHECK bi odbio tacno resenje.
+# exec_lines se izvrsava pri svakom pokretanju kernela, pa vazi i posle RESET-a.
+KERNEL_ARGS = ["--IPKernelApp.exec_lines=__import__('logging').getLogger('matplotlib.font_manager').setLevel(40)"]
+
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
 STYLE = """
@@ -221,7 +225,8 @@ class CodeLab(QWidget):
         if self.kc:
             return True
         try:
-            self.km, self.kc = start_new_kernel(kernel_name="python3", startup_timeout=60)
+            self.km, self.kc = start_new_kernel(
+                kernel_name="python3", startup_timeout=60, extra_arguments=KERNEL_ARGS)
         except Exception as ex:
             self.out.setPlainText(
                 f"Could not start Python kernel:\n{ex}\n\nTry: pip install ipykernel jupyter_client"
