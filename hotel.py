@@ -13,10 +13,11 @@ from PySide6.QtGui import (
     QPixmap, QPolygon,
 )
 from PySide6.QtWidgets import (
-    QApplication, QPushButton, QScrollArea, QVBoxLayout, QWidget,
+    QApplication, QFileDialog, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 import progress
+import storage
 import tasks
 
 BASE = Path(__file__).parent
@@ -40,6 +41,8 @@ FLOOR_H = 96
 TOP, ANT_H, SIGN_H, SIGN_W, ROOF_H, LOBBY_H = 100, 22, 62, 190, 20, 112
 
 STARS = [(20, 30, 2), (90, 80, 2), (160, 20, 3), (60, 140, 2), (210, 110, 2)]
+# kofer: x, boja, svetla ivica, boja strelice
+CASES = {"EXPORT": (20, "#8a5a2b", "#b57a3f", "#6bd16b"), "IMPORT": (210, "#2f6f8f", "#4f97b8", "#ffd43b")}
 CLOUDS = [(70, 1.0, 0), (230, 0.7, 380)]  # (y, velicina, pocetni pomak)
 
 
@@ -78,6 +81,7 @@ class Hotel(QWidget):
     """
     floor_clicked = Signal(int)
     door_clicked = Signal()
+    case_clicked = Signal(str)   # "EXPORT" ili "IMPORT"
 
     def __init__(self):
         """Racuna y-koordinate delova zgrade (antena, bilbord, krov, spratovi, prizemlje)
@@ -93,6 +97,8 @@ class Hotel(QWidget):
         self.setFixedSize(W, self.y_lobby + LOBBY_H)
         self.setMouseTracking(True)
         self.door_hover = False
+        self.case_hover = None
+        self.tick = 0
         self.confetti = []
 
         base = QFont(QApplication.font())
@@ -107,6 +113,7 @@ class Hotel(QWidget):
         """Jedan korak animacije konfeta. Na svakih 85 tikova (oko 5 s), ako je sve zavrseno,
         izlazi novi talas; cestice se krecu brzinom, a vertikalna brzina raste (gravitacija).
         """
+        self.tick = tick
         if tick % 85 == 0 and all_done():  # novi talas na svakih ~5 sekundi
             cx = W // 2
             # konfeti izlaze iz oba kraja bilborda, na levo (-1) i na desno (1)
@@ -261,6 +268,38 @@ class Hotel(QWidget):
         for rx, ry, rw, rh in ((4, 4, 56, 4), (4, 64, 56, 4), (4, 4, 4, 64), (56, 4, 4, 64)):
             fr(p, d.x() + rx, d.y() + ry, rw, rh, "#ffd43b")
         fr(p, d.x() + 46, d.y() + 40, 6, 6, "#ffd43b")
+        for name in CASES:
+            self._paint_case(p, name)
+
+    def _case_rect(self, name):
+        """Kofer: EXPORT levo od vrata, IMPORT desno."""
+        return QRect(CASES[name][0], self.y_lobby + 58, 90, 50)
+
+    def _paint_case(self, p, name):
+        """Kofer sa nalepnicom; strelica iznad njega pokazuje da li napredak izlazi ili ulazi."""
+        _, color, light, arrow = CASES[name]
+        r = self._case_rect(name)
+        over = self.case_hover == name
+        x, y = r.x(), r.y() - (3 if over else 0)
+        fr(p, x + 31, y - 8, 28, 10, DARK)       # drska
+        fr(p, x + 35, y - 4, 20, 6, "#7a3322")
+        fr(p, x, y, 90, 50, DARK)
+        fr(p, x + 4, y + 4, 82, 42, color)
+        fr(p, x + 4, y + 4, 82, 4, light)
+        for cx, cy in ((4, 4), (78, 4), (4, 38), (78, 38)):   # metalni uglovi
+            fr(p, x + cx, y + cy, 8, 8, "#d9b45b")
+        fr(p, x + 9, y + 11, 72, 28, DARK)
+        fr(p, x + 11, y + 13, 68, 24, "#fff3c4" if over else PAPER)
+        p.setFont(self.f8)
+        p.setPen(QColor(INK))
+        p.drawText(QRect(x + 11, y + 13, 68, 12), Qt.AlignCenter, name)
+        p.drawText(QRect(x + 11, y + 25, 68, 12), Qt.AlignCenter, "PROGRESS")
+        bob = self.tick // 6 % 3
+        up = name == "EXPORT"
+        ay = y - 24 + (-bob if up else bob)
+        for k in range(4):                       # vrh strelice, pa telo
+            fr(p, x + 45 - (k + 1) * 2, ay + (k if up else 9 - k) * 2 - (0 if up else 6), (k + 1) * 4, 2, arrow)
+        fr(p, x + 43, ay + (8 if up else -2), 4, 8, arrow)
 
     # ---------- mis ----------
     def _door_rect(self):
@@ -280,8 +319,9 @@ class Hotel(QWidget):
         """Menja kursor (ruka / zabranjeno) i osvetljava vrata kad je mis iznad njih."""
         pos = ev.position().toPoint()
         over_door = self._door_rect().contains(pos)
+        self.case_hover = self._case_at(pos)
         i = self._floor_at(pos)
-        if over_door or (i is not None and floor_state(i) != "locked"):
+        if over_door or self.case_hover or (i is not None and floor_state(i) != "locked"):
             self.setCursor(Qt.PointingHandCursor)
         elif i is not None:
             self.setCursor(Qt.ForbiddenCursor)
@@ -291,8 +331,12 @@ class Hotel(QWidget):
             self.door_hover = over_door
             self.update(self._door_rect())
 
+    def _case_at(self, pos):
+        return next((name for name in CASES if self._case_rect(name).contains(pos)), None)
+
     def leaveEvent(self, ev):
-        """Mis je napustio widget: ugasi osvetljenje vrata."""
+        """Mis je napustio widget: ugasi osvetljenje vrata i kofera."""
+        self.case_hover = None
         if self.door_hover:
             self.door_hover = False
             self.update(self._door_rect())
@@ -305,16 +349,20 @@ class Hotel(QWidget):
         if self._door_rect().contains(pos):
             self.door_clicked.emit()
             return
+        if self._case_at(pos):
+            self.case_clicked.emit(self._case_at(pos))
+            return
         i = self._floor_at(pos)
         if i is not None and floor_state(i) != "locked":
             self.floor_clicked.emit(i + 1)
 
 
 class Ground(QWidget):
-    """Traka trave ispod hotela."""
+    """Traka trave ispod hotela: cvece na vetru."""
     def __init__(self):
         super().__init__()
         self.setMinimumHeight(64)
+        self.tick = 0
 
     def paintEvent(self, ev):
         p = QPainter(self)
@@ -322,6 +370,12 @@ class Ground(QWidget):
         fr(p, 0, 0, w, h, "#3d8f3d")
         fr(p, 0, 4, w, 8, "#56b356")
         fr(p, 0, 0, w, 4, DARK)
+        t = self.tick
+        for k, x in enumerate(range(18, w, 46)):
+            y, sway = 22 + k * 17 % 26, 1 if (t // 10 + k) % 4 < 2 else 0
+            fr(p, x + 2, y + 6, 2, 8, "#2c6b2c")
+            fr(p, x + sway, y, 6, 6, ("#ffffff", "#ffb3c7", "#ffe066")[k % 3])
+            fr(p, x + 2 + sway, y + 2, 2, 2, "#e0a800")
         p.end()
 
 
@@ -384,8 +438,10 @@ class HotelPage(QWidget):
         self.hotel = Hotel()
         self.hotel.floor_clicked.connect(self.floor_clicked)
         self.hotel.door_clicked.connect(self.open_lab)
+        self.hotel.case_clicked.connect(self._case)
         sl.addWidget(self.hotel, 0, Qt.AlignHCenter)
-        sl.addWidget(Ground(), 1)
+        self.ground = Ground()
+        sl.addWidget(self.ground, 1)
         self.scroll.setWidget(scene)
         outer.addWidget(self.scroll)
 
@@ -403,6 +459,16 @@ class HotelPage(QWidget):
         cl.addWidget(down)
         self.clouds.adjustSize()
 
+        # poruka posle izvoza ili uvoza napretka
+        self.note = QLabel("", self)
+        self.note.setObjectName("note")
+        self.note.setStyleSheet("QLabel#note { background: #f4e9c8; color: #101826; border: 4px solid #0d1828;"
+                                " padding: 8px 12px; font: 14px Consolas, 'DejaVu Sans Mono', monospace; }")
+        self.note.hide()
+        self.note_timer = QTimer(self)
+        self.note_timer.setSingleShot(True)
+        self.note_timer.timeout.connect(self.note.hide)
+
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._frame)
         # 60 ms po frejmu (oko 16 frejmova u sekundi)
@@ -412,7 +478,48 @@ class HotelPage(QWidget):
         """Jedan frejm animacije: pomera konfete i oblake pa osvezi ekran."""
         self.tick += 1
         self.hotel.step_confetti(self.tick)
+        self.ground.tick = self.tick
         self.update()
+
+    def show_note(self, text):
+        self.note.setText(text)
+        self.note.setWordWrap(False)
+        width = min(self.note.sizeHint().width(), self.width() - 40)
+        self.note.setWordWrap(True)
+        self.note.setFixedWidth(width)
+        self.note.setFixedHeight(self.note.heightForWidth(width))
+        self.note.move((self.width() - self.note.width()) // 2, 14)
+        self.note.show()
+        self.note.raise_()
+        self.note_timer.start(max(4000, len(text) * 90))   # duza poruka stoji duze
+
+    def _case(self, name):
+        """Koferi: EXPORT cuva napredak u fajl, IMPORT ga dodaje iz fajla (i iz web verzije)."""
+        kind = "JSON (*.json)"
+        if name == "EXPORT":
+            path, _ = QFileDialog.getSaveFileName(
+                self, "Gde da sačuvam napredak?", storage.export_path("python_hotel_progress.json"), kind)
+            if path:
+                self.export_to(path)
+        else:
+            path, _ = QFileDialog.getOpenFileName(self, "Izaberi fajl sa napretkom", storage.export_path(), kind)
+            if path:
+                self.import_from(path)
+
+    def export_to(self, path):
+        try:
+            Path(path).write_text(progress.export_text(), encoding="utf-8")
+            self.show_note(storage.exported(path))
+        except OSError:
+            self.show_note("Fajl ne može da se sačuva.")
+
+    def import_from(self, path):
+        try:
+            n = progress.import_text(Path(path).read_text(encoding="utf-8"), len(LESSONS))
+        except (OSError, ValueError):
+            n = None
+        self.show_note("Ovo nije fajl sa napretkom." if n is None else
+                       f"Dodato rešenih nivoa: {n}" if n else "Nema novih nivoa.")
 
     def paintEvent(self, ev):
         """Pozadina: gradijent neba, zvezde u ponovljenoj mrezi i oblaci koji plove."""

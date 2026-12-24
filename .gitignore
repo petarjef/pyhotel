@@ -4,6 +4,8 @@ __pycache__/
 .vscode/
 settings.json
 progress.json
+lab.json
+files/
 chat_history.json
 release/
 installer_output/

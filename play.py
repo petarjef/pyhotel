@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 import hotel
 import progress
+import storage
 import tasks
 from cells import Notebook
 from highlight import PythonHighlighter
@@ -368,8 +369,10 @@ class TaskLab(CodeLab):
         self.checking = False
         self.captured = ""
         self.free = False      # True dok je otvoren slobodan lab
-        self.free_code = ""    # kod iz slobodnog laba, dok je na ekranu zadatak
+        self.plot = None       # crtez posle tacnog resenja (LP zadaci)
         self._add_modes("CODE LAB")
+        self._add_tools(self.export)
+        self.code.textChanged.connect(self._save)
         self.b_check = self._btn("CHECK", "go")
         self.code_bar.addWidget(self.b_check)
         self.b_check.clicked.connect(self.check)
@@ -390,6 +393,27 @@ class TaskLab(CodeLab):
         self.b_next.hide()
         self._show_result(None)
         self.b_next.clicked.connect(self.next_clicked)
+
+    def _save(self):
+        """Kod iz slobodnog laba se cuva i posle zatvaranja igre; kod iz zadataka ne."""
+        if self.free:
+            storage.put("lab", self.code.toPlainText())
+
+    def export(self):
+        """Kod iz slobodnog laba kao .py fajl."""
+        code = self.code.toPlainText()
+        if code.strip():
+            self._save_as("code_lab.py", "Python (*.py)", code)
+        else:
+            self.show_files("Nema koda za export.", True)
+
+    def _leave_run(self):
+        """Pri promeni zadatka zaustavlja kod koji jos radi, da njegov ispis ne udje u nov ekran."""
+        self.checking = False
+        if self.running:
+            self.stop()
+            self.msg_id = None
+            self._set_running(False)
 
     def _show_result(self, ok):
         """Rezultat pise u traci ISPIS. True = tacno, False = netacno, pa se trazeni ispis
@@ -418,13 +442,14 @@ class TaskLab(CodeLab):
         if self.want.isVisibleTo(self):
             self._show_result(None)
 
-    def load_task(self, title, subtitle, text, starter, expected):
+    def load_task(self, title, subtitle, text, starter, expected, plot=None):
         """Otvara zadatak: postavlja ocekivani ispis i pocetni kod."""
-        if self.free:
-            self.free_code = self.code.toPlainText()
-            self.free = False
+        self._leave_run()
+        self.free = False
         self.expected = expected
+        self.plot = plot
         self.modes.hide()
+        self.tools.hide()
         self.b_check.show()
         self.b_next.hide()
         self._show_result(None)
@@ -432,16 +457,19 @@ class TaskLab(CodeLab):
 
     def load_free(self):
         """Otvara slobodan Code Lab (bez provere, CHECK je sakriven). Kod od ranije ostaje."""
+        self.show_files()
         if self.free:
             self.code.setFocus()
             return
-        self.free = True
-        self.expected = None
+        self._leave_run()
+        self.expected = self.plot = None
         self.modes.show()
+        self.tools.show()
         self.b_check.hide()
         self.b_next.hide()
         self._show_result(None)
-        self.start("", "", "CODE LAB: piši Python i pritisni RUN (ili Ctrl+Enter).", self.free_code)
+        self.start("", "", "CODE LAB: piši Python i pritisni RUN (ili Ctrl+Enter).", storage.get("lab", ""))
+        self.free = True
 
     def check(self):
         """Pokrece kod i usput hvata ispis (captured). Poredjenje sa ocekivanim se radi tek
@@ -475,6 +503,9 @@ class TaskLab(CodeLab):
                 self.b_next.show()
                 self._show_result(True)
                 self.solved.emit()
+                if self.plot:   # slika stize kao i svaki drugi grafik
+                    self.msg_id = self.kc.execute(self.plot)
+                    self._set_running(True)
             else:
                 self._show_result(False)
 
@@ -550,7 +581,7 @@ class PlayPage(QStackedWidget):
             self.quiz.load(title, t)
             self.setCurrentIndex(2)
         else:
-            self.lab.load_task(title, hotel.LESSONS[floor - 1], t["text"], t["starter"], t["expected"])
+            self.lab.load_task(title, hotel.LESSONS[floor - 1], t["text"], t["starter"], t["expected"], t.get("plot"))
             self.setCurrentIndex(3)
 
     def _solved(self):

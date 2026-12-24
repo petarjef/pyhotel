@@ -26,6 +26,10 @@ _solved = _load()
 def mark(floor, level):
     """Oznaci nivo kao resen i odmah upisi ceo skup u progress.json."""
     _solved.add(f"{floor}-{level}")
+    _write()
+
+
+def _write():
     try:
         try:
             data = json.loads(FILE.read_text(encoding="utf-8"))
@@ -35,6 +39,27 @@ def mark(floor, level):
         FILE.write_text(json.dumps(data), encoding="utf-8")
     except OSError:
         pass  # nema prava pisanja: progres ostaje u memoriji do zatvaranja igre
+
+
+def export_text():
+    """Napredak kao tekst fajla koji cita i web verzija (progress u docs/app.js)."""
+    return json.dumps({"app": "pyhotel", "solved": sorted(_solved)}, indent=1)
+
+
+def import_text(text, floors):
+    """Dodaje nivoe iz izvezenog fajla; vec reseni ostaju. Vraca broj novih, ili None ako fajl ne valja."""
+    try:
+        data = json.loads(text)
+        if data["app"] != "pyhotel":
+            return None
+        valid = {f"{f}-{n}" for f in range(1, floors + 1) for n in range(1, LEVELS + 1)}
+        new = valid.intersection(data["solved"]) - _solved
+    except (ValueError, KeyError, TypeError):
+        return None
+    if new:
+        _solved.update(new)
+        _write()
+    return len(new)
 
 
 def is_solved(floor, level):

@@ -2,10 +2,11 @@
 
 1. svako "primer resenje" mora da ispise tacno ono sto pise u `expected`;
 2. pocetni (starter) kod sam ne sme da prodje proveru;
-3. kod kviz pitanja se izvrsava, a oznaceni odgovori moraju da budu tacno oni koji
+3. crtez posle resenja (ako ga zadatak ima) mora da se izvrsi bez greske;
+4. kod kviz pitanja se izvrsava, a oznaceni odgovori moraju da budu tacno oni koji
    odgovaraju ispisu (ili gresci); pitanja bez koda se proveravaju rucno;
-4. svaki sprat ima 12 nivoa;
-5. docs/data.js mora da bude azuran u odnosu na tasks.py i lectures.py.
+5. svaki sprat ima 12 nivoa;
+6. docs/data.js mora da bude azuran u odnosu na tasks.py i lectures.py.
 
 Potrebne su biblioteke iz requirements.txt (zadaci koriste numpy, pandas, ...).
 Izlazni kod je 0 samo ako je sve u redu.
@@ -73,6 +74,8 @@ def main():
                                f"ocekivano {t['expected']!r} {err.strip()[-100:]}")
                 if norm(run(t["starter"])[0]) == norm(t["expected"]):
                     bad.append(f"zadatak {floor}-{level}: pocetni kod sam prolazi proveru")
+                if "plot" in t and any(run(t["plot"])):
+                    bad.append(f"zadatak {floor}-{level}: crtez ispisuje gresku ili tekst")
             elif t["options"] is None:
                 n_quiz += 1
                 out, _err = run(t["code"])

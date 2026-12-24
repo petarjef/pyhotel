@@ -19,6 +19,18 @@ const progress = {
   solved: new Set(store.get("pyhotel.solved.v2", [])),
   mark(f, l) { this.solved.add(`${f}-${l}`); store.set("pyhotel.solved.v2", [...this.solved].sort()); },
   is(f, l) { return this.solved.has(`${f}-${l}`); },
+  // isti fajl koji pravi i cita desktop verzija (progress.py)
+  exportText() { return JSON.stringify({ app: "pyhotel", solved: [...this.solved].sort() }, null, 1); },
+  importText(text) {   // vraca broj novih nivoa, ili null ako fajl ne valja
+    let d;
+    try { d = JSON.parse(text); } catch { return null; }
+    if (!d || d.app !== "pyhotel" || !Array.isArray(d.solved)) return null;
+    let added = 0;
+    for (let f = 1; f <= LESSONS.length; f++) for (let l = 1; l <= LEVELS; l++)
+      if (d.solved.includes(`${f}-${l}`) && !this.is(f, l)) { this.solved.add(`${f}-${l}`); added++; }
+    if (added) store.set("pyhotel.solved.v2", [...this.solved].sort());
+    return added;
+  },
   doneCount(f) { let n = 0; while (n < LEVELS && this.is(f, n + 1)) n++; return n; },
 };
 
@@ -96,7 +108,10 @@ const hotel = (() => {
   const yAnt = TOP, ySign = TOP + ANT_H - 2, yRoof = ySign + SIGN_H - 4, yFloors = yRoof + ROOF_H;
   const yLobby = yFloors + n * FLOOR_H, H = yLobby + LOBBY_H;
   const logo = new Image(); logo.src = "assets/python_logo.png"; logo.onload = () => draw();
-  let confetti = [], tick = 0, doorHover = false;
+  let confetti = [], tick = 0, doorHover = false, caseHover = null;
+  const CASES = {   // kofer: x, boja, svetla ivica, boja strelice
+    EXPORT: [20, "#8a5a2b", "#b57a3f", "#6bd16b"], IMPORT: [210, "#2f6f8f", "#4f97b8", "#ffd43b"],
+  };
 
   const fr = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h)); };
   const floorDone = (i) => progress.doneCount(i + 1) >= LEVELS;
@@ -181,22 +196,65 @@ const hotel = (() => {
     for (const [rx, ry, rw, rh] of [[4, 4, 56, 4], [4, 64, 56, 4], [4, 4, 4, 64], [56, 4, 4, 64]])
       fr(d.x + rx, d.y + ry, rw, rh, "#ffd43b");
     fr(d.x + 46, d.y + 40, 6, 6, "#ffd43b");
+    Object.keys(CASES).forEach(paintCase);
   }
 
-  function draw() {
-    if (!document.getElementById("page-play").classList.contains("on") || $("v-hotel").hidden) return;
+  // Koferi: EXPORT levo od vrata, IMPORT desno; strelica pokazuje da li napredak izlazi ili ulazi
+  const caseRect = (name) => ({ x: CASES[name][0], y: yLobby + 58, w: 90, h: 50 });
+  function paintCase(name) {
+    const [, color, light, arrow] = CASES[name], r = caseRect(name), over = caseHover === name;
+    const x = r.x, y = r.y - (over ? 3 : 0);
+    fr(x + 31, y - 8, 28, 10, DARK); fr(x + 35, y - 4, 20, 6, "#7a3322");   // drska
+    fr(x, y, 90, 50, DARK); fr(x + 4, y + 4, 82, 42, color); fr(x + 4, y + 4, 82, 4, light);
+    for (const [cx, cy] of [[4, 4], [78, 4], [4, 38], [78, 38]]) fr(x + cx, y + cy, 8, 8, "#d9b45b");   // metalni uglovi
+    fr(x + 9, y + 11, 72, 28, DARK); fr(x + 11, y + 13, 68, 24, over ? "#fff3c4" : "#f4e9c8");
+    ctx.font = '8px "Press Start 2P"'; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = INK;
+    ctx.fillText(name, x + 45, y + 20); ctx.fillText("PROGRESS", x + 45, y + 32);
+    const bob = Math.floor(tick / 6) % 3, up = name === "EXPORT", ay = y - 24 + (up ? -bob : bob);
+    for (let k = 0; k < 4; k++)   // vrh strelice, pa telo
+      fr(x + 45 - (k + 1) * 2, ay + (up ? k : 9 - k) * 2 - (up ? 0 : 6), (k + 1) * 4, 2, arrow);
+    fr(x + 43, ay + (up ? 8 : -2), 4, 8, arrow);
+  }
+
+  // Trava: cvece na vetru
+  function paintGround() {
+    const c = $("ground"), g = c.getContext("2d"), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const f = (x, y, fw, fh, col) => { g.fillStyle = col; g.fillRect(Math.floor(x), Math.floor(y), fw, fh); };
+    f(0, 0, w, h, "#3d8f3d"); f(0, 4, w, 8, "#56b356"); f(0, 0, w, 4, DARK);
+    for (let k = 0, x = 18; x < w; k++, x += 46) {
+      const y = 22 + k * 17 % 26, sway = (Math.floor(tick / 10) + k) % 4 < 2 ? 1 : 0;
+      f(x + 2, y + 6, 2, 8, "#2c6b2c"); f(x + sway, y, 6, 6, ["#ffffff", "#ffb3c7", "#ffe066"][k % 3]);
+      f(x + 2 + sway, y + 2, 2, 2, "#e0a800");
+    }
+  }
+
+  const visible = () => $("page-play").classList.contains("on") && !$("v-hotel").hidden;
+
+  // Crta deo hotela koji je na ekranu (all = ceo), da animacija ne trosi bateriju na skrivene spratove
+  function draw(all = true) {
+    if (!visible()) return;
     if (!canvas.width) setup();
-    ctx.clearRect(0, 0, W, H);
-    const cx = W / 2;
-    paintTop(cx);
-    for (let r = 0; r < n; r++) paintFloor(yFloors + r * FLOOR_H, n - 1 - r);
-    for (let r = 0; r < n; r++) paintPlate(yFloors + r * FLOOR_H, n - 1 - r);
-    paintLobby(cx);
-    for (const [x, y, , , color, size] of confetti) fr(x, y, size, size, color);
+    const s = $("hotelScroll");
+    const top = all ? 0 : Math.max(0, s.scrollTop - 20), bottom = all ? H : Math.min(H, s.scrollTop + s.clientHeight + 20);
+    if (bottom > top) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, top, W, bottom - top); ctx.clip();
+      ctx.clearRect(0, top, W, bottom - top);
+      const cx = W / 2, rows = [];
+      for (let r = 0; r < n; r++) { const y = yFloors + r * FLOOR_H; if (y < bottom + 12 && y + FLOOR_H > top - 12) rows.push([y, n - 1 - r]); }
+      if (top < yFloors + 4) paintTop(cx);
+      for (const [y, i] of rows) paintFloor(y, i);
+      for (const [y, i] of rows) paintPlate(y, i);
+      if (bottom > yLobby - 20) paintLobby(cx);
+      for (const [x, y, , , color, size] of confetti) fr(x, y, size, size, color);
+      ctx.restore();
+    }
+    if (all || s.scrollTop + s.clientHeight > H) paintGround();
   }
 
   function stepConfetti() {
-    tick++;
     if (tick % 85 === 0 && allDone()) {
       const cx = W / 2, cols = ["#ffd43b", "#d6336c", "#4b8bbe", "#6bd16b", "#ffffff", "#ff7a1a"];
       for (const [sx, dir] of [[cx - SIGN_W / 2, -1], [cx + SIGN_W / 2, 1]])
@@ -209,7 +267,15 @@ const hotel = (() => {
     confetti = confetti.filter((c) => c[1] < ySign + 260);
     return true;
   }
-  setInterval(() => { if (!document.hidden && stepConfetti()) draw(); }, 60);
+  // konfete idu na svaki korak, a cvece i strelice na koferima na svaki drugi (oko 8 slika u sekundi)
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let frames = 0;
+  setInterval(() => {
+    if (document.hidden || !visible()) return;
+    frames++;
+    if (!still) tick = frames;
+    if (!still && (stepConfetti() || tick % 2 === 0)) draw(false);
+  }, 60);
 
   function pos(ev) {
     const r = canvas.getBoundingClientRect();
@@ -220,17 +286,41 @@ const hotel = (() => {
     const r = Math.floor((p.y - yFloors) / FLOOR_H);
     return r < n ? n - 1 - r : null;
   }
-  const inDoor = (p) => { const d = doorRect(); return p.x >= d.x && p.x < d.x + d.w && p.y >= d.y && p.y < d.y + d.h; };
+  const inside = (p, d) => p.x >= d.x && p.x < d.x + d.w && p.y >= d.y && p.y < d.y + d.h;
+  const inDoor = (p) => inside(p, doorRect());
+  const caseAt = (p) => Object.keys(CASES).find((name) => inside(p, caseRect(name))) || null;
+
+  let noteTimer;
+  function showNote(text) {
+    $("hotelNote").textContent = text; $("hotelNote").hidden = false;
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => ($("hotelNote").hidden = true), Math.max(4000, text.length * 90));   // duza poruka stoji duze
+  }
+  async function openCase(name) {
+    if (name === "IMPORT") return $("progressInput").click();
+    const msg = await saveFile("python_hotel_progress.json", progress.exportText(), "application/json");
+    if (msg) showNote(msg);
+  }
+  $("progressInput").onchange = async (ev) => {
+    const f = ev.target.files[0];
+    if (!f) return;
+    const text = f.size < 1e6 ? await f.text().catch(() => "") : "";
+    ev.target.value = "";
+    const added = progress.importText(text);
+    showNote(added === null ? "Ovo nije fajl sa napretkom." : added ? `Dodato rešenih nivoa: ${added}` : "Nema novih nivoa.");
+    draw();
+  };
 
   canvas.addEventListener("mousemove", (ev) => {
-    const p = pos(ev), over = inDoor(p), i = floorAt(p);
-    canvas.style.cursor = over || (i !== null && floorState(i) !== "locked") ? "pointer" : (i !== null ? "not-allowed" : "default");
-    if (over !== doorHover) { doorHover = over; draw(); }
+    const p = pos(ev), over = inDoor(p), i = floorAt(p), bag = caseAt(p);
+    canvas.style.cursor = over || bag || (i !== null && floorState(i) !== "locked") ? "pointer" : (i !== null ? "not-allowed" : "default");
+    if (over !== doorHover || bag !== caseHover) { doorHover = over; caseHover = bag; draw(false); }
   });
-  canvas.addEventListener("mouseleave", () => { if (doorHover) { doorHover = false; draw(); } });
+  canvas.addEventListener("mouseleave", () => { if (doorHover || caseHover) { doorHover = false; caseHover = null; draw(false); } });
   canvas.addEventListener("click", (ev) => {
     const p = pos(ev);
     if (inDoor(p)) return openFree(freeMode);
+    if (caseAt(p)) return openCase(caseAt(p));
     const i = floorAt(p);
     if (i !== null && floorState(i) !== "locked") openFloor(i + 1);
   });
@@ -428,23 +518,61 @@ function codeEditor(code, onRun, cls) {
   return (text) => { code.value = text; paint(); wrap.scrollTop = 0; };
 }
 
+// Export: Chrome i Edge na racunaru pitaju gde da se sacuva; ostali browseri fajl preuzimaju
+// u svoju fasciklu. Vraca poruku gde je fajl, ili null ako je igrac odustao.
+async function saveFile(name, text, type) {
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await showSaveFilePicker({ id: "pyhotel", startIn: "documents", suggestedName: name,
+        types: [{ accept: { [type]: [name.slice(name.lastIndexOf("."))] } }] });
+      const w = await h.createWritable();
+      await w.write(text);
+      await w.close();
+      return `Sačuvano na izabranom mestu: ${h.name}`;
+    } catch (e) {
+      if (e.name === "AbortError") return null;
+    }
+  }
+  download(name, text, type);
+  return `Preuzeto: ${name}. Nalazi se među preuzimanjima browsera (Downloads).`;
+}
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+
 /* ---------------- CSV fajlovi ---------------- */
-// Zajednicki za Code Lab i notebook. Cuva se samo veza ka fajlu (File), ne i sadrzaj: Python ga
-// procita tek na RUN (syncFiles u pyworker.js). Nista se ne upisuje u browser, pa zatvaranje
-// ili osvezavanje stranice brise sve.
+// Zajednicki za Code Lab i notebook. Fajlovi su u IndexedDB dok ih korisnik (ili browser) ne ukloni.
+// Baza vraca samo vezu ka fajlu (File), a sadrzaj Python procita tek na RUN (syncFiles u
+// pyworker.js), pa sacuvani fajlovi ne usporavaju otvaranje stranice.
 const csv = (() => {
   const MAX_MB = 20;
   const files = new Map(), input = $("csvInput");
 
+  // jedna operacija nad bazom; bez baze (privatni mod) fajl traje do zatvaranja stranice
+  const db = new Promise((ok, no) => {
+    const r = indexedDB.open("pyhotel", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("files");
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => no(r.error);
+  });
+  const query = (mode, fn) => db.then((d) => new Promise((ok, no) => {
+    const t = d.transaction("files", mode), r = fn(t.objectStore("files"));
+    t.oncomplete = () => ok(r.result);
+    t.onerror = t.onabort = () => no(t.error);
+  }));
+
   function render(msg = "", bad = false) {
     for (const id of ["labFiles", "nbFiles"]) {
-      const row = $(id);
+      const row = $(id).lastElementChild;
       row.innerHTML = "";
-      row.hidden = (!files.size && !msg) || (id === "labFiles" && $("labModes").hidden);   // ne u zadacima
       for (const name of files.keys()) {
         const chip = document.createElement("span"), x = document.createElement("button");
         chip.textContent = name; x.textContent = "×"; x.setAttribute("aria-label", "Ukloni " + name);
-        x.onclick = () => { files.delete(name); render(); };
+        x.onclick = () => { files.delete(name); query("readwrite", (s) => s.delete(name)).catch(() => {}); render(); };
         chip.appendChild(x); row.appendChild(chip);
       }
       if (msg) {
@@ -453,23 +581,32 @@ const csv = (() => {
       }
     }
   }
-  input.onchange = () => {
-    let bad = "", last = "";
+  input.onchange = async () => {
+    let bad = "", last = "", kept = true;
+    const added = [];
     for (const f of input.files) {
       if (!/\.(csv|tsv|txt)$/i.test(f.name)) bad = `${f.name} nije CSV fajl.`;
       else if (f.size > MAX_MB * 1024 * 1024) bad = `${f.name} je veći od ${MAX_MB} MB.`;
-      else { files.set(f.name, f); last = f.name; }
+      else { files.set(f.name, f); added.push(f); last = f.name; }
     }
     input.value = "";   // da isti fajl moze ponovo da se izabere
-    render(bad || (last && `Učitaj ga sa: pd.read_csv("${last}")`), !!bad);
+    const how = `Učitaj ga sa: pd.read_csv("${last}")`;
+    render(bad || (last && how), !!bad);
+    for (const f of added) await query("readwrite", (s) => s.put(f, f.name)).catch(() => (kept = false));
+    if (!kept && !bad) render(how + ". Browser nije dozvolio čuvanje, pa fajl traje do zatvaranja stranice.");
   };
-  $("labCsv").onclick = $("nbCsv").onclick = () => input.click();
+  for (const id of ["labFiles", "nbFiles"]) $(id).firstElementChild.onclick = () => input.click();
+  query("readonly", (s) => s.getAll()).then((old) => {
+    for (const f of old) if (!files.has(f.name)) files.set(f.name, f);
+    render();
+  }).catch(() => {});
   return { render, list: () => [...files.values()] };
 })();
 
 const lab = (() => {
   let worker = null, running = false, checking = false, captured = "", expected = null, workerReady = false;
-  let isFree = false, freeCode = "";   // freeCode: kod iz slobodnog laba, dok je na ekranu zadatak
+  let isFree = false, runId = 0;
+  let plot = null, drawing = false;   // plot: crtez posle tacnog resenja (LP zadaci), drawing: upravo se crta
   const code = $("labCode"), out = $("labOut"), status = $("labStatus"), stdin = $("labStdinBox");
   const setCode = codeEditor(code, () => run(false), "numbered");
 
@@ -479,6 +616,7 @@ const lab = (() => {
     worker = new Worker("pyworker.js");
     worker.onmessage = (e) => {
       const m = e.data;
+      if (m.id !== undefined && m.id !== runId) return;   // ostatak koda sa prethodnog ekrana
       if (m.t === "out") write(m.s);
       else if (m.t === "status") status.textContent = m.s;
       else if (m.t === "ready") { workerReady = true; status.textContent = "Python je spreman."; }
@@ -514,20 +652,22 @@ const lab = (() => {
     clearWrong();
     if (!worker) newWorker();
     out.textContent = ""; $("labImgs").innerHTML = "";
-    checking = isCheck; captured = "";
+    checking = isCheck; captured = ""; drawing = false;
     setRunning(true);
     status.textContent = "Pokrecem...";
-    worker.postMessage({ t: "run", files: isFree ? csv.list() : [], code: code.value, stdin: stdin.value ? stdin.value.split("\n") : [] });
+    worker.postMessage({ t: "run", id: ++runId, files: isFree ? csv.list() : [], code: code.value, stdin: stdin.value ? stdin.value.split("\n") : [] });
   }
 
   function finish() {
     const wasChecking = checking;
+    drawing = false;
     checking = false; setRunning(false);
     if (!wasChecking || expected === null) return;
     if (sameOutput(captured, expected)) {
       $("labNext").hidden = false;
       showResult(true);
       progress.mark(cur.floor, cur.level);
+      if (plot) { drawing = true; setRunning(true); worker.postMessage({ t: "run", id: ++runId, code: plot }); }
     } else {
       showResult(false);
     }
@@ -536,14 +676,14 @@ const lab = (() => {
   function stop() { if (!running) return; newWorker(); setRunning(false); checking = false; out.textContent += "\n[zaustavljeno]"; }
   function reset() { clearWrong(); newWorker(); setRunning(false); checking = false; out.textContent = "Python restarted."; $("labImgs").innerHTML = ""; }
 
-  function start(title, sub, taskText, starter, exp, free) {
-    if (isFree) freeCode = code.value;
-    isFree = free;
+  function start(title, sub, taskText, starter, exp, free, plotCode = null) {
+    if (running && !drawing) newWorker();   // kod sa prethodnog ekrana mozda nikad ne bi stao
+    isFree = free; plot = plotCode; drawing = false; runId++;
     expected = exp; checking = false; showResult(null);
     $("labTitle").textContent = title; $("labSub").textContent = sub;
     $("labTask").textContent = taskText;
     setCode(starter); out.textContent = ""; $("labImgs").innerHTML = "";
-    $("labCheck").hidden = free; $("labModes").hidden = $("labCsv").hidden = !free; csv.render(); $("labNext").hidden = true;
+    $("labCheck").hidden = free; $("labModes").hidden = $("labFiles").hidden = !free; csv.render(); $("labNext").hidden = true;
     stdin.value = ""; syncStdin();
     showView("play", "v-lab");
     if (!worker) newWorker();   // zagrej Python dok korisnik cita zadatak
@@ -553,7 +693,7 @@ const lab = (() => {
   // slobodan Code Lab, bez provere; kod od ranije ostaje
   function openFree() {
     if (isFree) return showView("play", "v-lab");
-    start("", "", "CODE LAB: piši Python i pritisni RUN (ili Ctrl+Enter).", freeCode, null, true);
+    start("", "", "CODE LAB: piši Python i pritisni RUN (ili Ctrl+Enter).", store.get("pyhotel.lab", ""), null, true);
   }
 
   function syncStdin() { stdin.hidden = !/\binput\s*\(/.test(code.value); }
@@ -564,11 +704,16 @@ const lab = (() => {
   $("labReset").onclick = reset;
   $("labNext").onclick = next;
   $("labBack").onclick = () => (isFree ? goHotel() : showLevels());
-  code.addEventListener("input", syncStdin);
+  code.addEventListener("input", () => { syncStdin(); if (isFree) store.set("pyhotel.lab", code.value); });
+  $("labExport").onclick = async () => {
+    if (!code.value.trim()) return csv.render("Nema koda za export.", true);
+    const msg = await saveFile("code_lab.py", code.value, "text/x-python");
+    if (msg) csv.render(msg);
+  };
   return { start, openFree };
 })();
 
-function loadTask(title, sub, t) { lab.start(title, sub, t.text, t.starter, t.expected, false); }
+function loadTask(title, sub, t) { lab.start(title, sub, t.text, t.starter, t.expected, false, t.plot); }
 
 // Slobodan rad bez zadatka: Code Lab ili notebook. Izbor se pamti dok je stranica otvorena.
 let freeMode = "lab";
@@ -632,7 +777,19 @@ const notebook = (() => {
     worker.postMessage({ t: "run", keep: true, files: csv.list(), code: active.code.value, stdin: active.stdin.value ? active.stdin.value.split("\n") : [] });
   }
 
-  function addCell() {
+  const save = () => store.set("pyhotel.notebook", cells.map((c) => c.code.value));   // bez ispisa
+
+  // .ipynb koji otvaraju Jupyter, Colab i VS Code (isto kao Notebook.export u cells.py)
+  function toIpynb() {
+    return JSON.stringify({
+      cells: cells.filter((c) => c.code.value.trim()).map((c) => (
+        { cell_type: "code", execution_count: null, metadata: {}, outputs: [], source: c.code.value })),
+      metadata: { kernelspec: { display_name: "Python 3", language: "python", name: "python3" } },
+      nbformat: 4, nbformat_minor: 4,
+    }, null, 1);
+  }
+
+  function addCell(text = "") {
     const el = document.createElement("div");
     el.className = "cell";
     el.innerHTML = `<div class="cellbar"><span class="count">[ ]</span>
@@ -649,6 +806,7 @@ const notebook = (() => {
     del.onclick = () => remove(c);
     c.code.addEventListener("input", () => {
       c.stdin.hidden = !/\binput\s*\(/.test(c.code.value);
+      save();
     });
     c.code.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || !e.shiftKey) return;
@@ -657,7 +815,8 @@ const notebook = (() => {
       const nxt = cells[cells.indexOf(c) + 1] || addCell();
       nxt.code.focus(); nxt.el.scrollIntoView({ block: "nearest" });
     });
-    codeEditor(c.code, () => enqueue([c]), "");
+    codeEditor(c.code, () => enqueue([c]), "")(text);
+    c.stdin.hidden = !/\binput\s*\(/.test(text);
     cells.push(c); box.appendChild(el);
     return c;
   }
@@ -666,6 +825,7 @@ const notebook = (() => {
     if (j < 0 || j >= cells.length) return;
     cells.splice(i, 1); cells.splice(j, 0, c);
     box.insertBefore(c.el, cells[j + 1] ? cells[j + 1].el : null);
+    save();
   }
   function remove(c) {
     if (c === active) return;     // prvo mora da stane
@@ -673,6 +833,7 @@ const notebook = (() => {
     cells = cells.filter((x) => x !== c);
     c.el.remove();
     if (!cells.length) addCell();
+    save();
   }
 
   // Pyodide ne moze da se prekine, pa i STOP pravi nov Python
@@ -683,6 +844,11 @@ const notebook = (() => {
   }
 
   $("nbAdd").onclick = () => { const c = addCell(); c.code.focus(); c.el.scrollIntoView({ block: "nearest" }); };
+  $("nbExport").onclick = async () => {
+    if (!cells.some((c) => c.code.value.trim())) return csv.render("Nema koda za export.", true);
+    const msg = await saveFile("notebook.ipynb", toIpynb(), "application/x-ipynb+json");
+    if (msg) csv.render(msg);
+  };
   $("nbAll").onclick = () => enqueue(cells);
   $("nbStop").onclick = () => { if (active) { active.out.textContent += "\n[zaustavljeno]"; restart("Python je zaustavljen i promenljive su obrisane"); } };
   $("nbReset").onclick = () => restart("Python je restartovan");
@@ -690,7 +856,10 @@ const notebook = (() => {
 
   function open() {
     note();
-    if (!cells.length) addCell();
+    if (!cells.length) {
+      const old = store.get("pyhotel.notebook", []);
+      (Array.isArray(old) && old.length ? old : [""]).forEach((t) => addCell(String(t)));
+    }
     showView("play", "v-notebook");
     if (!worker) newWorker();
     cells[0].code.focus();

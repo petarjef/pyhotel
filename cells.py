@@ -6,12 +6,15 @@ Notebook ima svoj kernel, pa mu pokretanja u Code Labu ne brisu promenljive.
 Isto postoji u docs/app.js (notebook).
 """
 
+import json
+
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QScrollArea, QVBoxLayout, QWidget,
 )
 
+import storage
 from lab import CodeEdit, CodeLab
 
 INTRO = ("NOTEBOOK: ćelije dele memoriju, a promenljive ostaju do RESET-a.\n"
@@ -103,6 +106,7 @@ class Notebook(CodeLab):
         super().__init__()
         self.setStyleSheet(self.styleSheet() + STYLE)
         self.cells = []
+        self.loaded = False  # tek posle ucitavanja se izmene cuvaju
         self.queue = []      # celije koje cekaju da se pokrenu
         self.active = None   # celija koja se izvrsava ili je poslednja izvrsena
         self.n = 0
@@ -116,6 +120,7 @@ class Notebook(CodeLab):
         for b in (self.b_add, self.b_all):
             self.code_bar.addWidget(b)
         self._add_modes("NOTEBOOK")
+        self._add_tools(self.export)
         self.b_add.clicked.connect(lambda: self.add_cell().code.setFocus())
         self.b_all.clicked.connect(lambda: self.enqueue(self.cells))
 
@@ -131,11 +136,14 @@ class Notebook(CodeLab):
         self.area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.area.setWidget(self.box)
         self.layout().insertWidget(self.layout().indexOf(self.inp), self.area, 1)
-        self.add_cell()
+        for text in [t for t in storage.get("notebook", []) if isinstance(t, str)] or [""]:
+            self.add_cell(text=text)
+        self.loaded = True
 
     def open(self):
         """Poziva se pri svakom ulasku; celije i promenljive od ranije ostaju."""
         self._note()
+        self.show_files()
         self.cells[0].code.setFocus()
         QTimer.singleShot(40, self._boot)
 
@@ -149,12 +157,32 @@ class Notebook(CodeLab):
         QTimer.singleShot(0, self._fit_task)
 
     # ---------- celije ----------
-    def add_cell(self, after=None):
-        """Dodaje praznu celiju na kraj ili ispod zadate."""
+    def _save(self):
+        """Cuva kod svih celija (ispisi i promenljive se ne cuvaju)."""
+        if self.loaded:
+            storage.put("notebook", [c.code.toPlainText() for c in self.cells])
+
+    def export(self):
+        """Pravi .ipynb koji otvaraju Jupyter, Colab i VS Code (isto kao toIpynb u docs/app.js)."""
+        cells = [{"cell_type": "code", "execution_count": None, "metadata": {}, "outputs": [],
+                  "source": c.code.toPlainText()} for c in self.cells if c.code.toPlainText().strip()]
+        if not cells:
+            self.show_files("Nema koda za export.", True)
+            return
+        kernel = {"display_name": "Python 3", "language": "python", "name": "python3"}
+        self._save_as("notebook.ipynb", "Jupyter notebook (*.ipynb)", json.dumps(
+            {"cells": cells, "metadata": {"kernelspec": kernel}, "nbformat": 4, "nbformat_minor": 4},
+            ensure_ascii=False, indent=1))
+
+    def add_cell(self, after=None, text=""):
+        """Dodaje celiju na kraj ili ispod zadate."""
         c = Cell(self)
         i = self.cells.index(after) + 1 if after else len(self.cells)
         self.cells.insert(i, c)
         self.box_lay.insertWidget(i, c)
+        c.code.setPlainText(text)
+        c.code.textChanged.connect(self._save)
+        self._save()
         c.b_run.clicked.connect(lambda: self.enqueue([c]))
         c.code.run_requested.connect(lambda: self.enqueue([c]))
         c.code.run_and_next.connect(lambda: self._run_and_next(c))
@@ -172,6 +200,7 @@ class Notebook(CodeLab):
         self.cells.insert(i + d, self.cells.pop(i))
         self.box_lay.removeWidget(c)
         self.box_lay.insertWidget(i + d, c)
+        self._save()
 
     def delete_cell(self, c):
         """Brise celiju (ne i njene promenljive). Celija koja se izvrsava mora prvo da stane."""
@@ -187,6 +216,7 @@ class Notebook(CodeLab):
         c.deleteLater()
         if not self.cells:
             self.add_cell()
+        self._save()
 
     def _run_and_next(self, c):
         self.enqueue([c])

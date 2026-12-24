@@ -40,7 +40,8 @@ There are **two versions** of the same game:
 | **Pyodide 0.27.2** | web lab | CPython compiled to WebAssembly – real Python in the browser, no server |
 | **Web Worker** | web lab | Pyodide runs in its own thread, so long code does not freeze the page and **STOP** can kill it |
 | **Canvas 2D** | web | Same pixel-art drawing as `QPainter` on desktop |
-| **localStorage** | web | Stores progress, API key and chat history in the browser |
+| **localStorage** | web | Stores progress, code, API key and chat history in the browser |
+| **IndexedDB** | web | Stores the added CSV files in the browser |
 | **Inno Setup** | installer | Builds `PythonHotel_Setup.exe` for Windows |
 | **Press Start 2P font** | both | Retro pixel look |
 
@@ -57,7 +58,8 @@ pyhotel/
 ├── cells.py            ← Notebook: cells with shared memory
 ├── highlight.py        ← Python syntax colours for the editors
 ├── tasks.py            ← ALL data: floors, 66 quiz questions, 126 tasks (+ solutions)
-├── progress.py         ← saves solved levels in progress.json
+├── progress.py         ← saves solved levels in progress.json, export and import
+├── storage.py          ← saves code (lab.json) and copies of CSV files (files/)
 ├── ai.py               ← chat with the Gemini tutor + ACCOUNT page
 ├── lectures.py         ← book chapter list (SECTIONS) + reader
 ├── build_web_data.py   ← generates docs/data.js from tasks.py + lectures.py
@@ -76,7 +78,7 @@ pyhotel/
 └── documentation/      ← this documentation and the audit
 ```
 
-Files created at run time (not in the repo, see `.gitignore`): `progress.json`, `settings.json`, `chat_history.json`.
+Files created at run time (not in the repo, see `.gitignore`): `progress.json`, `settings.json`, `chat_history.json`, `lab.json` and the `files/` folder.
 
 ---
 
@@ -141,6 +143,8 @@ CODE[floor] = [ zadatak(text, starter, solution, expected), ... ]     # 6 items,
 | Two correct answers | list of answers | list with two indices, e.g. `[0, 2]` |
 | Typed answer | `None` | text, e.g. `"-6 11"` |
 
+`zadatak` can take a fifth argument, `crtez`: code that runs after a correct solution and draws a picture. Levels 1–3 of floor 16 use it. `lp_crtez(uslovi, cilj, maks, kraj)` builds that code: it draws the constraints, the feasible region, the objective line and the optimum, which it finds by comparing the vertices of the region.
+
 The `cilj` and `linija` fields are only for `verify_tasks.py`: they say that the options are expressions, or code lines, that should be executed.
 
 `get_task(floor, level)`:
@@ -177,13 +181,15 @@ The list of book chapters (`SECTIONS` in `lectures.py`) is separate and is used 
 - `paintEvent` draws the roof, billboard, floors, name plates and lobby. **Optimisation**: only the visible floors are drawn (`ev.rect()`).
 - Floors are drawn from the top: row `r` maps to floor index `n-1-r` (the top floor is the last lesson, the ground floor is floor 1).
 - Each floor is made of rectangles (`fr()` = fillRect): bricks, three windows, a plate `"N. Lesson name"` (elided with `elidedText` if too long) and an `n/12` badge.
+- `_paint_case`: the EXPORT PROGRESS and IMPORT PROGRESS suitcases beside the door; a click emits `case_clicked`.
 - `floor_state(i)` → `"done"` (green), `"cur"` (yellow) or `"locked"` (grey). Because `UNLOCK_ALL = True`, **all floors are unlocked** (intentional). A floor is "done" when all 12 levels are solved.
 - **Confetti**: when every floor is finished (`all_done()`), every 85 ticks (~5 s) 48 particles shoot out of the billboard; each has a velocity and "gravity" (`c[3] += 0.35`).
 - Mouse: `mouseMoveEvent` changes the cursor (hand / forbidden), `mousePressEvent` emits `floor_clicked(n)` or `door_clicked`. `_floor_at(pos)` converts the y coordinate to a floor.
 
 **`HotelPage(QWidget)`**
-- Holds a `QScrollArea` with the hotel and grass (`Ground`); the background (sky gradient, stars, clouds) is painted in `paintEvent`.
+- Holds a `QScrollArea` with the hotel and grass (`Ground`, flowers swaying in the wind); the background (sky gradient, stars, clouds) is painted in `paintEvent`.
 - A `QTimer` every 60 ms calls `_frame()` → increments `tick`, moves confetti, refreshes clouds.
+- `_case(name)` opens a file dialog and calls `export_to` or `import_from`; the result is shown in a note at the top of the screen.
 - Two `CloudButton`s (up/down arrows) scroll by ±208 px with a `QPropertyAnimation` (250 ms).
 - `showEvent` scrolls to the bottom (ground floor) the first time it is shown.
 
@@ -239,12 +245,15 @@ Classes:
 
 **Why a kernel and not `exec()`/`subprocess`?** The kernel stays running, so NumPy and Matplotlib load only once; before each run `CLEAR_VARS` silently wipes the variables, so every run starts clean. User code cannot crash the game itself because it runs in another process.
 
-**Notebook (`cells.py`)** – chosen with the CODE LAB / NOTEBOOK switch at the top right (`_add_modes`). BACK from either one leads to the hotel, and the ground-floor door remembers the last choice. Code in the free lab survives opening a task in between (`free_code`). `Notebook` inherits from `CodeLab` but has its own kernel and never calls `CLEAR_VARS`, so cells share memory until RESET. Cells wait in a `queue` and run one at a time; after an error the rest are not run. `Shift+Enter` runs a cell and moves to the next one.
+**Saving (`storage.py`)** – the free lab code and the cells are written to `lab.json` half a second after the last change and on exit. Code of unfinished tasks is not saved. `+ CSV` copies the file into `files/`, which is also the kernel's working folder, so `pd.read_csv("name.csv")` is enough. × deletes only the copy. `EXPORT` makes a `.py` from the lab or an `.ipynb` from the notebook. Every export asks where to save the file and shows the full path. The dialog starts in Documents, and later in the last chosen folder (`export_path`, `exported`).
+
+**Notebook (`cells.py`)** – chosen with the CODE LAB / NOTEBOOK switch at the top right (`_add_modes`). BACK from either one leads to the hotel, and the ground-floor door remembers the last choice. Code in the free lab survives opening a task in between. `Notebook` inherits from `CodeLab` but has its own kernel and never calls `CLEAR_VARS`, so cells share memory until RESET. Cells wait in a `queue` and run one at a time; after an error the rest are not run. `Shift+Enter` runs a cell and moves to the next one.
 
 ### 6.5 `progress.py`
 - Solved levels are stored under the key `solved_v2` (the 16-floor layout); in the browser it is `pyhotel.solved.v2`.
 - `_solved` is a set of strings `"floor-level"` (e.g. `"3-5"`), loaded from `progress.json` on import.
 - `mark(f, l)` adds and immediately rewrites the whole file.
+- `export_text()` and `import_text()` use the same format as the web: `{"app": "pyhotel", "solved": ["1-1", ...]}`. Import rejects other files, skips levels that do not exist and only adds, so progress cannot be lost.
 - `done_count(f)` counts **consecutive** solved levels from the first one (stops at the first unsolved) – this is why levels unlock in order.
 
 ### 6.6 `ai.py` – the "Monty Python" AI tutor
@@ -273,21 +282,22 @@ Classes:
 One page with three "tabs" (`#page-lectures`, `#page-play`, `#page-ai`); inside each there are several "views" (`.view`) and only one is visible (`hidden` attribute). PLAY views: hotel, levels, quiz, lab. This mirrors the `QStackedWidget` structure of the desktop version.
 
 ### 7.2 `docs/data.js`
-Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries contain `text, expected, starter` – **no solutions**.
+Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries contain `text, expected, starter` (and `plot` if the task has a drawing) – **no solutions**.
 
 ### 7.3 `docs/app.js` – parts in order
 | Part | What it does |
 |---|---|
 | `store` | Wrapper around `localStorage` (JSON, with `try/catch` for private mode) |
-| `progress` | Same as `progress.py` (set of `"floor-level"`, `doneCount`) |
+| `progress` | Same as `progress.py` (set of `"floor-level"`, `doneCount`, export and import) |
 | tabs / `showView` | Switching pages and views |
 | lectures | Builds the list of links to the online book (`esc()` protects against HTML injection) |
 | `sky` | Canvas background, animated every 60 ms |
-| `hotel` | Same drawing as `hotel.py` but on `<canvas>` using `devicePixelRatio` (sharp on retina screens); click → floor/door; confetti |
+| `hotel` | Same drawing as `hotel.py` but on `<canvas>` using `devicePixelRatio` (sharp on retina screens); click → floor/door/suitcases; confetti. Only the visible part is animated, about 8 times a second, and nothing moves if the system asks for reduced motion |
 | `getTask`, `showLevels`, `loadQuiz` | Same as `get_task`, `LevelsPage`, `QuizPage` |
-| `lab` | Manages the Web Worker: RUN, CHECK, STOP, RESET, `input()` |
+| `lab` | Manages the Web Worker: RUN, CHECK, STOP, RESET, `input()`. Each run has an `id`, so output of code from the previous screen is dropped |
 | `notebook` | Cells with shared memory (like `cells.py`), in a separate Worker; `keep: true` in the message keeps `__main__` between cells. STOP creates a new Worker, so it clears the variables |
-| `csv` | The + CSV button in the Code Lab and notebook (up to 20 MB per file). It keeps only `File` objects, not their content, and stores nothing in the browser, so closing or reloading the page clears everything. The desktop version does not need it, since Python reads from disk there |
+| `saveFile` | Export: `showSaveFilePicker` asks for the place (Chrome and Edge on a computer); in other browsers the file goes to downloads. A message says where the file is |
+| `csv` | The + CSV button in the Code Lab and notebook (up to 20 MB per file). Files are kept in IndexedDB until the user or the browser removes them, and their content is read only on RUN |
 | `highlight`, `codeEditor` | Python colours (same rules as `highlight.py`) and the editor: the same text in colour sits under a transparent `<textarea>` |
 | `sameOutput` | Output comparison; `LENIENT_NUMBERS` treats `20` and `20.0` as equal |
 | `chat` | Gemini via `fetch` and reading a *Server-Sent Events* stream |
@@ -321,6 +331,8 @@ Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `don
 | Plots | shown as images below the output | shown as images below the output |
 | Output comparison | `20` = `20.0` (`same_output`) | `20` = `20.0` (`LENIENT_NUMBERS`) |
 | Progress | `progress.json` | `localStorage` |
+| Lab and notebook code | `lab.json` | `localStorage` |
+| CSV files | `files/` | IndexedDB |
 | AI key | `settings.json` | `localStorage` |
 | Data | `tasks.py` directly | `data.js` (generated) |
 
@@ -335,7 +347,7 @@ Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `don
    - Inno Setup compiles `installer.iss`: installs to `%LOCALAPPDATA%\PythonHotel` (no admin rights), looks for Python 3.12–3.14 in the registry and, if missing, **downloads Python 3.12.10**; creates `.venv`, runs `pip install -r requirements.txt`; creates shortcuts launching `pythonw.exe main.py`.
 
 ### Verifying tasks
-`python verify_tasks.py` runs every solution, checks that the starter code does not pass by itself, that quiz answers match the real output and that `docs/data.js` is up to date. Run it after every change to `tasks.py`.
+`python verify_tasks.py` runs every solution, checks that the starter code does not pass by itself, that quiz answers match the real output, that drawings run and that `docs/data.js` is up to date. Run it after every change to `tasks.py`.
 
 ### Running from source (development)
 ```bash

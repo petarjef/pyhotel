@@ -8,6 +8,7 @@ try {
 
 let py = null;
 let stdinLines = [];
+let runId;   // stranica po njemu odbacuje ispis koda sa prethodnog ekrana
 const SETUP = `
 import os, sys, warnings
 
@@ -78,12 +79,12 @@ def __grab_figs():
 async function init() {
   postMessage({ t: "status", s: "Ucitavam Python (prvi put traje par sekundi)..." });
   py = await loadPyodide({ indexURL: PYODIDE });
-  py.globals.set("_emit", (s) => postMessage({ t: "out", s }));
+  py.globals.set("_emit", (s) => postMessage({ t: "out", id: runId, s }));
   py.setStdin({
     stdin: () => {
       if (!stdinLines.length) return undefined;       // EOFError u Pythonu
       const line = stdinLines.shift();
-      postMessage({ t: "out", s: line + "\n" });       // kao u terminalu, ispisi sta je uneto
+      postMessage({ t: "out", id: runId, s: line + "\n" });       // kao u terminalu, ispisi sta je uneto
       return line;
     },
   });
@@ -98,7 +99,7 @@ function cleanTrace(msg) {
 }
 
 // CSV fajlovi sa stranice: nov ili zamenjen se upise pored koda, a uklonjen se obrise.
-// Zive samo u memoriji ovog radnika, pa nestaju sa njim.
+// Ovo su kopije u memoriji ovog radnika; original je u IndexedDB (csv u app.js).
 const HOME = "/home/pyodide/";
 const written = new Map();
 async function syncFiles(files) {
@@ -119,15 +120,18 @@ async function syncFiles(files) {
   }
 }
 
-onmessage = async (e) => {
-  const m = e.data;
-  if (m.t !== "run") return;
+// pokretanja idu jedno za drugim, i kad novo stigne dok se za prethodno ucitavaju biblioteke
+let last = Promise.resolve();
+onmessage = (e) => { if (e.data.t === "run") last = last.then(() => runCode(e.data)); };
+
+async function runCode(m) {
   await ready;
   if (!py) {
     postMessage({ t: "fatal", s: "Python se nije ucitao. Proveri internet vezu, osvezi stranicu i probaj ponovo." });
     return;
   }
   stdinLines = m.stdin || [];
+  runId = m.id;
   let ok = false;
   try {
     await syncFiles(m.files || []);
@@ -138,11 +142,11 @@ onmessage = async (e) => {
     postMessage({ t: "status", s: "Radi..." });
     ok = py.globals.get("_run")(m.code, !!m.keep);
   } catch (err) {
-    postMessage({ t: "out", s: cleanTrace(String(err.message || err)) + "\n" });
+    postMessage({ t: "out", id: runId, s: cleanTrace(String(err.message || err)) + "\n" });
   }
   try {
     const figs = py.globals.get("__grab_figs")().toJs();
-    if (figs.length) postMessage({ t: "figs", figs });
+    if (figs.length) postMessage({ t: "figs", id: runId, figs });
   } catch (_) {}
-  postMessage({ t: "done", ok });
-};
+  postMessage({ t: "done", id: runId, ok });
+}

@@ -12,15 +12,17 @@ import base64
 import html
 import queue
 import re
+from urllib.parse import quote, unquote
 
 from jupyter_client.manager import start_new_kernel
 from PySide6.QtCore import QRect, QTimer, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPixmap, QTextCursor
 from PySide6.QtWidgets import (
-    QApplication, QHBoxLayout, QLabel, QLineEdit,
+    QApplication, QFileDialog, QHBoxLayout, QLabel, QLineEdit,
     QPlainTextEdit, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
+import storage
 from highlight import PythonHighlighter
 
 # Poruka Matplotlib-a "building the font cache" bi inace usla u ispis i CHECK bi odbio tacno resenje.
@@ -62,6 +64,7 @@ QPushButton#mode, QPushButton#mode_on { border: none; padding: 8px 8px; font-siz
 QPushButton#mode { background: transparent; color: #b9cbe4; }
 QPushButton#mode:hover { background: #2b4468; }
 QPushButton#mode_on { background: #ffd43b; color: #101826; }
+QLabel#files { color: #b9cbe4; font: 13px Consolas, 'DejaVu Sans Mono', monospace; }
 QLabel#title { color: #ffd43b; font-size: 10px; }
 QLabel#subtitle { color: #b9cbe4; font-size: 8px; }
 QWidget#strip { background: #26405f; }
@@ -331,6 +334,63 @@ class CodeLab(QWidget):
             self.mode_btns[name] = b
         self.bar.addWidget(self.modes)
 
+    def _add_tools(self, export):
+        """Red ispod zaglavlja: + CSV, EXPORT i lista sacuvanih fajlova (x uklanja kopiju)."""
+        self.tools = QWidget()
+        row = QHBoxLayout(self.tools)
+        row.setContentsMargins(8, 0, 8, 8)
+        row.setSpacing(6)
+        self.b_csv = self._btn("+ CSV", "ghost")
+        self.b_export = self._btn("EXPORT", "ghost")
+        self.b_csv.clicked.connect(self._pick_files)
+        self.b_export.clicked.connect(export)
+        self.files = QLabel()
+        self.files.setObjectName("files")
+        self.files.setTextFormat(Qt.RichText)
+        self.files.setWordWrap(True)
+        self.files.linkActivated.connect(self._remove_file)
+        for b in (self.b_csv, self.b_export):
+            row.addWidget(b, 0, Qt.AlignTop)
+        row.addWidget(self.files, 1)
+        self.layout().insertWidget(1, self.tools)
+
+    def show_files(self, note="", bad=False):
+        """Osvezava listu fajlova; note je poruka ispod nje."""
+        parts = [f'<span style="color:#ffffff">{html.escape(n).replace(" ", "&nbsp;")}</span>'
+                 f'&nbsp;<a href="{quote(n)}" style="color:#ff8a8a; text-decoration:none">×</a>'
+                 for n in storage.files()]
+        text = " &nbsp; ".join(parts)
+        if note:
+            color = "#ff8a8a" if bad else "#b9cbe4"
+            text += ("<br>" if text else "") + f'<span style="color:{color}">{html.escape(note)}</span>'
+        self.files.setText(text)
+
+    def _pick_files(self):
+        paths, _ = QFileDialog.getOpenFileNames(self, "Dodaj CSV", "", "CSV (*.csv *.tsv *.txt)")
+        if paths:
+            self.add_files(paths)
+
+    def add_files(self, paths):
+        errors = [e for e in map(storage.add_file, paths) if e]
+        name = re.split(r"[\\/]", paths[-1])[-1]
+        self.show_files(errors[0] if errors else f'Učitaj ga sa: pd.read_csv("{name}")', bool(errors))
+
+    def _remove_file(self, link):
+        error = storage.remove_file(unquote(link))
+        self.show_files(error or "", bool(error))
+
+    def _save_as(self, name, kind, text):
+        """EXPORT: pita gde da sacuva i upisuje tekst."""
+        path, _ = QFileDialog.getSaveFileName(self, "Gde da sačuvam?", storage.export_path(name), kind)
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(text)
+            self.show_files(storage.exported(path))
+        except OSError:
+            self.show_files("Fajl ne može da se sačuva na tom mestu.", True)
+
     # ---------- javni deo ----------
     def start(self, title, subtitle, task_text, starter=""):
         """Postavlja naslov, tekst zadatka i pocetni kod; prvi put pokazuje 'Starting Python...'."""
@@ -360,8 +420,10 @@ class CodeLab(QWidget):
         if self.kc:
             return True
         try:
+            where = storage.folder()   # CSV fajlovi se citaju samo po imenu
             self.km, self.kc = start_new_kernel(
-                kernel_name="python3", startup_timeout=60, extra_arguments=KERNEL_ARGS)
+                kernel_name="python3", startup_timeout=60, extra_arguments=KERNEL_ARGS,
+                **({"cwd": str(where)} if where else {}))
         except Exception as ex:
             self.out.setPlainText(
                 f"Could not start Python kernel:\n{ex}\n\nTry: pip install ipykernel jupyter_client"

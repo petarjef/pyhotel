@@ -21,10 +21,63 @@ def kviz(pitanje, kod, odgovori, tacno, cilj=None, linija=None):
             "answer": tacno, "cilj": cilj, "linija": linija}
 
 
-def zadatak(tekst, pocetni, resenje, ocekivano):
-    """Jedan zadatak sa kodom: tekst, početni kod u editoru, primer rešenja i traženi ispis."""
-    return {"type": "code", "text": tekst, "starter": pocetni,
-            "solution": resenje, "expected": ocekivano}
+def zadatak(tekst, pocetni, resenje, ocekivano, crtez=None):
+    """Jedan zadatak sa kodom: tekst, početni kod u editoru, primer rešenja i traženi ispis.
+    crtez  kod koji se izvrši posle tačnog rešenja i nacrta sliku (vidi lp_crtez)
+    """
+    t = {"type": "code", "text": tekst, "starter": pocetni,
+         "solution": resenje, "expected": ocekivano}
+    if crtez:
+        t["plot"] = crtez
+    return t
+
+
+def lp_crtez(uslovi, cilj, maks, kraj):
+    """Kod koji crta LP sa dve promenljive: ograničenja, dopustivu oblast i optimum.
+    uslovi  lista (a, b, c) za a*x + b*y <= c; uslov sa >= se piše sa minusima
+    cilj    koeficijenti funkcije cilja, maks je True ako se traži maksimum
+    kraj    do kod se crtaju x i y osa
+    Optimum se traži po temenima oblasti, bez linprog-a.
+    """
+    return f"uslovi, cilj, maks, kraj = {uslovi}, {cilj}, {maks}, {kraj}" + r'''
+import itertools
+import numpy as np
+import matplotlib.pyplot as plt
+
+def naziv(a, b, c):
+    znak = "<="
+    if a <= 0 and b <= 0:
+        a, b, c, znak = -a, -b, -c, ">="
+    clan = [("" if k == 1 else f"{k:g}") + v for k, v in ((a, "x"), (b, "y")) if k]
+    return f"{' + '.join(clan)} {znak} {c:g}"
+
+svi = uslovi + [(-1, 0, 0), (0, -1, 0)]
+temena = []
+for (a, b, c), (d, e, f) in itertools.combinations(svi, 2):
+    if a * e - b * d:
+        x, y = np.linalg.solve([[a, b], [d, e]], [c, f])
+        if all(p * x + q * y <= r + 1e-9 for p, q, r in svi):
+            temena.append((x + 0.0, y + 0.0))
+vrednost = lambda t: cilj[0] * t[0] + cilj[1] * t[1]
+ox, oy = (max if maks else min)(temena, key=vrednost)
+
+fig, ax = plt.subplots(figsize=(4.6, 3.0))
+gx, gy = np.meshgrid(np.linspace(0, kraj[0], 500), np.linspace(0, kraj[1], 500))
+moze = np.all([a * gx + b * gy <= c for a, b, c in uslovi], axis=0)
+ax.contourf(gx, gy, moze, levels=[0.5, 1.5], colors=["#ffd43b"], alpha=0.45)
+x = np.array([0, kraj[0]])
+for (a, b, c), boja in zip(uslovi, ["#3776ab", "#d6336c", "#2f7d3b"]):
+    if b:
+        ax.plot(x, (c - a * x) / b, color=boja, label=naziv(a, b, c))
+    else:
+        ax.axvline(c / a, color=boja, label=naziv(a, b, c))
+ax.plot(x, (vrednost((ox, oy)) - cilj[0] * x) / cilj[1], "k--", lw=1, label="funkcija cilja")
+ax.plot(ox, oy, "o", color="#101826", ms=8, clip_on=False, zorder=5,
+        label=f"optimum ({ox:g}, {oy:g}), cilj = {vrednost((ox, oy)):g}")
+ax.set(xlim=(0, kraj[0]), ylim=(0, kraj[1]), xlabel="x", ylabel="y", title="Dopustiva oblast i optimum")
+ax.legend(fontsize=7, loc="upper right")
+fig.tight_layout()
+'''
 
 
 FLOORS = [
@@ -2243,7 +2296,8 @@ print(round(np.mean([igra() == 0 for _ in range(200)]), 2))''',
                 r'''from scipy.optimize import linprog
 r = linprog([-40, -30], A_ub=[[1, 1], [2, 1]], b_ub=[40, 60])
 print(round(r.x[0], 1), round(r.x[1], 1))''',
-                "20.0 20.0"),
+                "20.0 20.0",
+                lp_crtez([(1, 1, 40), (2, 1, 60)], (40, 30), True, (45, 65))),
         # izvor: LP
         zadatak("Fabrika pravi stolove (dobit 30) i stolice (dobit 50). Sto traži 1 h na mašini A i 3 h na mašini C, a stolica 2 h na mašini B i 2 h na mašini C. Mašine A, B i C rade najviše 4, 12 i 18 sati. Ispiši samo najveću ukupnu dobit, na 1 decimalu. Pazi na znak.",
                 r'''from scipy.optimize import linprog
@@ -2251,7 +2305,8 @@ print(round(r.x[0], 1), round(r.x[1], 1))''',
                 r'''from scipy.optimize import linprog
 r = linprog([-30, -50], A_ub=[[1, 0], [0, 2], [3, 2]], b_ub=[4, 12, 18])
 print(round(-r.fun, 1))''',
-                "360.0"),
+                "360.0",
+                lp_crtez([(1, 0, 4), (0, 2, 12), (3, 2, 18)], (30, 50), True, (7, 10))),
         # izvor: LP
         zadatak("Problem ishrane: minimizuj trošak 0.60x + 0.35y uz uslove 5x + 7y >= 8, 4x + 2y >= 15 i 2x + y >= 3. linprog prima samo <=, pa uslove sa >= pomnoži sa -1. Ispiši najmanji trošak na 2 decimale.",
                 r'''from scipy.optimize import linprog
@@ -2259,7 +2314,8 @@ print(round(-r.fun, 1))''',
                 r'''from scipy.optimize import linprog
 r = linprog([0.60, 0.35], A_ub=[[-5, -7], [-4, -2], [-2, -1]], b_ub=[-8, -15, -3])
 print(round(r.fun, 2))''',
-                "2.25"),
+                "2.25",
+                lp_crtez([(-5, -7, -8), (-4, -2, -15), (-2, -1, -3)], (0.60, 0.35), False, (6, 9))),
         # izvor: LP
         zadatak("Ulažeš tačno 100 (hiljada evra) u obveznice (prinos 4%), akcije (9%) i štednju (2%). U akcije sme najviše 40, a u štednju mora bar 10. Uslov jednakosti ide u A_eq i b_eq, a ostalo u bounds. Ispiši ulaganja redom, na 1 decimalu, u jednom redu.",
                 r'''from scipy.optimize import linprog

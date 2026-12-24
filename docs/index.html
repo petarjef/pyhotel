@@ -45,8 +45,10 @@
       <div id="v-hotel" class="view">
         <div id="hotelScroll" class="scroll">
           <canvas id="hotel"></canvas>
-          <div id="ground"></div>
+          <canvas id="ground"></canvas>
         </div>
+        <div id="hotelNote" role="status" hidden></div>
+        <input type="file" id="progressInput" accept=".json,application/json" hidden>
         <div id="clouds">
           <canvas id="cloudUp" width="64" height="42" aria-label="Scroll up"></canvas>
           <canvas id="cloudDown" width="64" height="42" aria-label="Scroll down"></canvas>
@@ -80,12 +82,14 @@
         <div class="bar">
           <button class="ybtn" id="labBack">&lt; BACK</button>
           <div class="names"><div id="labTitle"></div><div id="labSub"></div></div>
-          <button class="ybtn ghost" id="labCsv">+ CSV</button>
           <div class="modes" id="labModes" role="group" aria-label="Code Lab ili notebook">
             <button class="ybtn on" aria-pressed="true">CODE LAB</button><button class="ybtn" aria-pressed="false">NOTEBOOK</button>
           </div>
         </div>
-        <div class="files" id="labFiles" hidden></div>
+        <div class="files" id="labFiles">
+          <button class="ybtn ghost">+ CSV</button><button class="ybtn ghost" id="labExport">EXPORT</button>
+          <div></div>
+        </div>
         <div id="labTask"></div>
         <div class="strip">
           <span>KOD</span>
@@ -115,12 +119,14 @@
         <div class="bar">
           <button class="ybtn" id="nbBack">&lt; BACK</button>
           <span class="gap"></span>
-          <button class="ybtn ghost" id="nbCsv">+ CSV</button>
           <div class="modes" id="nbModes" role="group" aria-label="Code Lab ili notebook">
             <button class="ybtn" aria-pressed="false">CODE LAB</button><button class="ybtn on" aria-pressed="true">NOTEBOOK</button>
           </div>
         </div>
-        <div class="files" id="nbFiles" hidden></div>
+        <div class="files" id="nbFiles">
+          <button class="ybtn ghost">+ CSV</button><button class="ybtn ghost" id="nbExport">EXPORT</button>
+          <div></div>
+        </div>
         <div id="nbTask"></div>
         <div class="strip">
           <span>ĆELIJE</span>

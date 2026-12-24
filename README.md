@@ -15,8 +15,16 @@ expected one. If they differ, the expected output is shown under yours.
 The switch at the top right of the Code Lab changes between **CODE LAB** and
 **NOTEBOOK**. The notebook has cells that share memory, as in Jupyter. Variables
 stay until you press **RESET**, so `np.random.seed(1)` can sit in its own cell and
-run once. In the browser, **STOP** clears them too. The cells themselves are
-kept until you close the game or reload the page.
+run once. In the browser, **STOP** clears them too.
+
+Your code in the Code Lab and the notebook cells are saved and are there the next
+time you open the game. **EXPORT** saves the Code Lab as a `.py` file and the
+notebook as an `.ipynb` file that opens in Jupyter, Google Colab and VS Code.
+The Windows version, and Chrome and Edge on a computer, ask where to save the file.
+Other browsers put it in their downloads folder.
+
+To use your own data, press **+ CSV**, choose a file and read it by name:
+`pd.read_csv("data.csv")`. The game keeps its own copy until you remove it with **×**.
 
 **PLAY** at the top takes you back to the hotel. If you come from
 Lectures or Help AI, the first click returns to the level you were on.
@@ -57,13 +65,17 @@ and `python verify_tasks.py` (checks every task and quiz). More in `documentatio
 - **Lectures:** the course book, opened from its website ([dazdejkovic.github.io/OI_25_jb1](https://dazdejkovic.github.io/OI_25_jb1/OI_25_00_uvod.html)). It needs an internet connection.
 - **Monty Python:** an AI tutor that answers Python questions.
   It uses Google Gemini with your own free API key (see below).
-- Progress is saved locally on your computer.
+- **Progress:** saved on your computer. The two suitcases
+  in front of the hotel export your progress to a file and import it back, also between the
+  Windows and browser versions. Importing only adds levels, it never removes any.
+- **Linear programming drawings:** after a correct answer in levels 1-3 of floor 16, the game draws
+  the constraints, the feasible region and the optimum.
 
 ## Browser version
 
 Nothing to install, it runs in your browser. The first time you run code, the page loads Python, which takes a few seconds. The first time you use NumPy, Matplotlib, Pandas, SciPy or scikit-learn, those libraries are loaded as well, which can take longer on a slow connection. After that it is quick. If your code uses `input()`, type the answers in the box under the editor, one per line. Your progress is saved in your browser, and the Gemini key for the AI tutor stays in your browser too.
 
-To use your own data, press **+ CSV** in the Code Lab or the notebook, choose a file (up to 20 MB) and read it by name: `pd.read_csv("data.csv")`. The file never leaves your browser and is gone when you close or reload the page. In the Windows version, give the full path instead: `pd.read_csv(r"C:\Users\you\data.csv")`.
+CSV files can be up to 20 MB. They are stored in your browser and never leave it. They stay until you remove them or clear the browser's data for this site, so remove them with **×** on a shared computer. In a private window they may last only until you close it.
 
 ## Monty Python (AI tutor)
 

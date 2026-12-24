@@ -37,7 +37,7 @@ def build_js(t, sections):
     quiz = {str(k): [{"question": q["question"], "code": q["code"], "options": q["options"],
                       "answer": q["answer"]} for q in v] for k, v in t.QUIZ.items()}
     # resenja se ne ukljucuju u web verziju
-    code = {str(k): [{x: z[x] for x in ("text", "expected", "starter")} for z in v]
+    code = {str(k): [{x: z[x] for x in ("text", "expected", "starter", "plot") if x in z} for z in v]
             for k, v in t.CODE.items()}
     topics = [{"title": name, "items": [{"file": f, "title": title} for f, title in items]}
               for name, items in sections]

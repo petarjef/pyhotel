@@ -40,7 +40,8 @@ Postoje **dve verzije** iste igre:
 | **Pyodide 0.27.2** | web lab | CPython kompajliran u WebAssembly – pravi Python direktno u browseru, bez servera |
 | **Web Worker** | web lab | Pyodide radi u zasebnoj niti pa dugačak kod ne zamrzava stranicu i **STOP** može da je ugasi |
 | **Canvas 2D** | web | Isto piksel-art crtanje kao `QPainter` u desktop verziji |
-| **localStorage** | web | Čuvanje progresa, API ključa i istorije četa u browseru |
+| **localStorage** | web | Čuvanje progresa, koda, API ključa i istorije četa u browseru |
+| **IndexedDB** | web | Čuvanje dodatih CSV fajlova u browseru |
 | **Inno Setup** | instaler | Pravi `PythonHotel_Setup.exe` za Windows |
 | **Font Press Start 2P** | oba | Retro piksel izgled |
 
@@ -57,7 +58,8 @@ pyhotel/
 ├── cells.py            ← Notebook: ćelije sa zajedničkom memorijom
 ├── highlight.py        ← boje za Python kod u editorima
 ├── tasks.py            ← SVI podaci: spratovi, 66 kviz pitanja, 126 zadataka (+ rešenja)
-├── progress.py         ← čuvanje rešenih nivoa u progress.json
+├── progress.py         ← čuvanje rešenih nivoa u progress.json, izvoz i uvoz
+├── storage.py          ← čuvanje koda (lab.json) i kopija CSV fajlova (files/)
 ├── ai.py               ← čet sa Gemini AI tutorom + stranica ACCOUNT
 ├── lectures.py         ← spisak poglavlja knjige (SECTIONS) + čitač
 ├── build_web_data.py   ← generiše docs/data.js iz tasks.py + lectures.py
@@ -76,7 +78,7 @@ pyhotel/
 └── documentation/      ← ova dokumentacija i audit
 ```
 
-Fajlovi koje aplikacija pravi u toku rada (nisu u repou, vidi `.gitignore`): `progress.json`, `settings.json`, `chat_history.json`.
+Fajlovi koje aplikacija pravi u toku rada (nisu u repou, vidi `.gitignore`): `progress.json`, `settings.json`, `chat_history.json`, `lab.json` i fascikla `files/`.
 
 ---
 
@@ -141,6 +143,8 @@ CODE[sprat] = [ zadatak(tekst, pocetni, resenje, ocekivano), ... ] # 6 stavki, a
 | Dva tačna odgovora | lista odgovora | lista sa dva indeksa, npr. `[0, 2]` |
 | Odgovor se kuca | `None` | tekst, npr. `"-6 11"` |
 
+`zadatak` može da ima i peti argument `crtez`: kod koji se izvrši posle tačnog rešenja i nacrta sliku. Koriste ga nivoi 1–3 na spratu 16. `lp_crtez(uslovi, cilj, maks, kraj)` pravi taj kod: crta ograničenja, dopustivu oblast, pravu funkcije cilja i optimum, koji nalazi poređenjem temena oblasti.
+
 Polja `cilj` i `linija` služe samo za `verify_tasks.py`: kažu da su ponuđeni odgovori izrazi, odnosno linije koda koje treba izvršiti.
 
 `get_task(floor, level)`:
@@ -177,13 +181,15 @@ Spisak poglavlja knjige (`SECTIONS` u `lectures.py`) je odvojen i koristi se sam
 - `paintEvent` crta krov, bilbord, spratove, table sa nazivom, prizemlje. **Optimizacija**: crta samo spratove koji se vide (`ev.rect()`).
 - Sprat se crta od vrha: red `r` odgovara sprat‑indeksu `n-1-r` (najviši sprat je poslednja lekcija, prizemlje je sprat 1).
 - Svaki sprat se crta pravougaonicima (`fr()` = fillRect): cigle, tri prozora, tabla `"N. Naziv lekcije"` (skraćena `elidedText` ako je predugačka) i značka `n/12`.
+- `_paint_case`: koferi EXPORT PROGRESS i IMPORT PROGRESS pored vrata; klik emituje `case_clicked`.
 - `floor_state(i)` → `"done"` (zeleno), `"cur"` (žuto) ili `"locked"` (sivo). Zbog `UNLOCK_ALL = True` **svi spratovi su otključani** (namerno). Sprat je „done“ kad su rešena svih 12 nivoa.
 - **Konfeti**: kad su svi spratovi završeni (`all_done()`), na svakih 85 „tikova“ (~5 s) iz bilborda izlazi 48 čestica; svaka ima brzinu i „gravitaciju“ (`c[3] += 0.35`).
 - Miš: `mouseMoveEvent` menja kursor (ruka/zabranjeno), `mousePressEvent` emituje `floor_clicked(n)` ili `door_clicked`. `_floor_at(pos)` pretvara y‑koordinatu u sprat.
 
 **`HotelPage(QWidget)`**
-- Drži `QScrollArea` sa hotelom i travom (`Ground`), pozadinu (gradijent neba, zvezde, oblaci) crta u `paintEvent`.
+- Drži `QScrollArea` sa hotelom i travom (`Ground`, cveće na vetru), pozadinu (gradijent neba, zvezde, oblaci) crta u `paintEvent`.
 - `QTimer` na 60 ms poziva `_frame()` → povećava `tick`, pomera konfete, osvežava oblake.
+- `_case(name)` otvara dijalog za fajl i zove `export_to` ili `import_from`; rezultat se ispiše u poruci na vrhu ekrana.
 - Dva `CloudButton`‑a (strelice gore/dole) skroluju za ±208 px animacijom `QPropertyAnimation` (250 ms).
 - `showEvent` pri prvom prikazivanju skroluje do dna (prizemlje).
 
@@ -239,12 +245,15 @@ Klase:
 
 **Zašto kernel, a ne `exec()`/`subprocess`?** Kernel ostaje upaljen, pa se NumPy i Matplotlib učitavaju samo jednom; pre svakog pokretanja `CLEAR_VARS` tiho briše promenljive, pa svako kreće od prazne memorije. Korisnički kod ne može da sruši samu igru jer radi u drugom procesu.
 
-**Notebook (`cells.py`)** – bira se prekidačem CODE LAB / NOTEBOOK gore desno (`_add_modes`). BACK iz oba vodi u hotel, a vrata u prizemlju pamte poslednji izbor. Kod iz slobodnog laba ostaje i kad se u međuvremenu otvori zadatak (`free_code`). `Notebook` nasleđuje `CodeLab`, ali ima svoj kernel i ne poziva `CLEAR_VARS`, pa ćelije dele memoriju do RESET‑a. Ćelije čekaju u redu (`queue`) i izvršavaju se jedna po jedna; posle greške ostale se ne pokreću. `Shift+Enter` pokreće ćeliju i prelazi na sledeću.
+**Čuvanje (`storage.py`)** – kod iz slobodnog laba i ćelije upisuju se u `lab.json` pola sekunde posle poslednje izmene i pri izlasku. Kod započetih zadataka se ne čuva. `+ CSV` kopira fajl u `files/`, a to je i radna fascikla kernela, pa je dovoljno `pd.read_csv("ime.csv")`. × briše samo kopiju. `EXPORT` pravi `.py` iz laba, odnosno `.ipynb` iz notebook‑a. Svaki export pita gde da sačuva fajl i ispiše punu putanju. Prozor kreće iz Dokumenata, a posle iz poslednje izabrane fascikle (`export_path`, `exported`).
+
+**Notebook (`cells.py`)** – bira se prekidačem CODE LAB / NOTEBOOK gore desno (`_add_modes`). BACK iz oba vodi u hotel, a vrata u prizemlju pamte poslednji izbor. Kod iz slobodnog laba ostaje i kad se u međuvremenu otvori zadatak. `Notebook` nasleđuje `CodeLab`, ali ima svoj kernel i ne poziva `CLEAR_VARS`, pa ćelije dele memoriju do RESET‑a. Ćelije čekaju u redu (`queue`) i izvršavaju se jedna po jedna; posle greške ostale se ne pokreću. `Shift+Enter` pokreće ćeliju i prelazi na sledeću.
 
 ### 6.5 `progress.py`
 - Rešeni nivoi se čuvaju pod ključem `solved_v2` (novi raspored od 16 spratova); u browseru je to `pyhotel.solved.v2`.
 - `_solved` je skup stringova `"sprat-nivo"` (npr. `"3-5"`), učitan iz `progress.json` pri uvozu.
 - `mark(f, l)` dodaje i odmah upisuje celu datoteku.
+- `export_text()` i `import_text()` koriste isti format kao web: `{"app": "pyhotel", "solved": ["1-1", ...]}`. Uvoz odbija druge fajlove, preskače nepostojeće nivoe i samo dodaje, pa se napredak ne može izgubiti.
 - `done_count(f)` broji **uzastopno** rešene nivoe od prvog (prekida se na prvom nerešenom) – zato se nivoi otključavaju redom.
 
 ### 6.6 `ai.py` – AI tutor „Monty Python“
@@ -273,21 +282,22 @@ Klase:
 Jedna stranica sa tri „taba“ (`#page-lectures`, `#page-play`, `#page-ai`), a unutar svakog više „pogleda“ (`.view`) od kojih je vidljiv samo jedan (`hidden` atribut). Pogledi PLAY: hotel, nivoi, kviz, lab. Ovo je isti raspored kao `QStackedWidget` u desktop verziji.
 
 ### 7.2 `docs/data.js`
-Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka sadrži `text, expected, starter` – **bez rešenja**.
+Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka sadrži `text, expected, starter` (i `plot` ako zadatak ima crtež) – **bez rešenja**.
 
 ### 7.3 `docs/app.js` – delovi redom
 | Deo | Šta radi |
 |---|---|
 | `store` | Omotač oko `localStorage` (JSON, sa `try/catch` za privatni mod) |
-| `progress` | Isto što i `progress.py` (skup `"sprat-nivo"`, `doneCount`) |
+| `progress` | Isto što i `progress.py` (skup `"sprat-nivo"`, `doneCount`, izvoz i uvoz) |
 | tabovi / `showView` | Prebacivanje stranica i pogleda |
 | lectures | Pravi listu linkova ka onlajn knjizi (`esc()` štiti od HTML ubacivanja) |
 | `sky` | Pozadina na canvasu, animacija na 60 ms |
-| `hotel` | Isto crtanje kao `hotel.py`, ali na `<canvas>` uz `devicePixelRatio` (oštro na retina ekranima); klik → sprat/vrata; konfeti |
+| `hotel` | Isto crtanje kao `hotel.py`, ali na `<canvas>` uz `devicePixelRatio` (oštro na retina ekranima); klik → sprat/vrata/koferi; konfeti. Animira se samo vidljivi deo, oko 8 puta u sekundi, a ništa ako je u sistemu uključeno smanjeno kretanje |
 | `getTask`, `showLevels`, `loadQuiz` | Isto kao `get_task`, `LevelsPage`, `QuizPage` |
-| `lab` | Upravlja Web Workerom: RUN, CHECK, STOP, RESET, `input()` |
+| `lab` | Upravlja Web Workerom: RUN, CHECK, STOP, RESET, `input()`. Svako pokretanje ima `id`, pa se ispis koda sa prethodnog ekrana odbacuje |
 | `notebook` | Ćelije sa zajedničkom memorijom (kao `cells.py`), u posebnom Workeru; `keep: true` u poruci čuva `__main__` između ćelija. STOP pravi nov Worker, pa briše promenljive |
-| `csv` | Dugme + CSV u Code Labu i notebook‑u (do 20 MB po fajlu). Čuva samo `File` objekte, bez sadržaja i bez upisa u browser, pa zatvaranje ili osvežavanje stranice briše sve. Desktop verziji ne treba, jer Python tamo čita sa diska |
+| `saveFile` | Export: `showSaveFilePicker` pita za mesto (Chrome i Edge na računaru), a u ostalim browserima fajl ide u preuzimanja. Poruka kaže gde je fajl |
+| `csv` | Dugme + CSV u Code Labu i notebook‑u (do 20 MB po fajlu). Fajlovi se čuvaju u IndexedDB dok ih korisnik ili browser ne ukloni, a sadržaj se čita tek na RUN |
 | `highlight`, `codeEditor` | Boje za Python (ista pravila kao `highlight.py`) i editor: ispod providnog `<textarea>` stoji isti tekst u boji |
 | `sameOutput` | Poređenje ispisa; `LENIENT_NUMBERS` tretira `20` i `20.0` kao isto |
 | `chat` | Gemini preko `fetch` i čitanja *Server‑Sent Events* toka |
@@ -321,6 +331,8 @@ Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `d
 | Grafikoni | prikazuju se kao slike ispod izlaza | prikazuju se kao slike ispod izlaza |
 | Poređenje ispisa | `20` = `20.0` (`same_output`) | `20` = `20.0` (`LENIENT_NUMBERS`) |
 | Progres | `progress.json` | `localStorage` |
+| Kod iz laba i notebook‑a | `lab.json` | `localStorage` |
+| CSV fajlovi | `files/` | IndexedDB |
 | Ključ AI | `settings.json` | `localStorage` |
 | Podaci | `tasks.py` direktno | `data.js` (generisan) |
 
@@ -335,7 +347,7 @@ Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `d
    - Inno Setup kompajlira `installer.iss`: instalira u `%LOCALAPPDATA%\PythonHotel` (bez admin prava), traži Python 3.12–3.14 u registru, a ako ga nema, **skida Python 3.12.10**; pravi `.venv`, radi `pip install -r requirements.txt`; pravi prečice koje pokreću `pythonw.exe main.py`.
 
 ### Provera zadataka
-`python verify_tasks.py` izvršava sva rešenja, proverava da početni kod sam ne prolazi, da kviz odgovori odgovaraju stvarnom ispisu i da je `docs/data.js` ažuran. Pokreni ga posle svake izmene `tasks.py`.
+`python verify_tasks.py` izvršava sva rešenja, proverava da početni kod sam ne prolazi, da kviz odgovori odgovaraju stvarnom ispisu, da crteži rade i da je `docs/data.js` ažuran. Pokreni ga posle svake izmene `tasks.py`.
 
 ### Pokretanje iz izvornog koda (razvoj)
 ```bash

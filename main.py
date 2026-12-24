@@ -9,6 +9,7 @@ import sys
 import ctypes
 import uuid
 from pathlib import Path
+import storage
 from lectures import LecturesPage
 from ai import ChatPage
 from play import PlayPage
@@ -169,6 +170,7 @@ def main():
     app.setStyleSheet(STYLE)
     window = MainWindow()
     window.show()
+    app.aboutToQuit.connect(storage.flush)
     sys.exit(app.exec())
 
 
