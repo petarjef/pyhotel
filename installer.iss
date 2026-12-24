@@ -1,6 +1,6 @@
 [Setup]
 AppName=Python Hotel
-AppVersion=1.3
+AppVersion=1.4
 DefaultDirName={localappdata}\PythonHotel
 DefaultGroupName=Python Hotel
 DisableProgramGroupPage=yes
@@ -23,8 +23,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"
 Source: "release\app\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Python Hotel"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "main.py"; WorkingDir: "{app}"; IconFilename: "{app}\assets\icon.ico"
-Name: "{autodesktop}\Python Hotel"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "main.py"; WorkingDir: "{app}"; IconFilename: "{app}\assets\icon.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Python Hotel"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "main.py"; WorkingDir: "{app}"; IconFilename: "{app}\assets\icon.ico"; AppUserModelID: "PythonHotel.Desktop"
+Name: "{autodesktop}\Python Hotel"; Filename: "{app}\.venv\Scripts\pythonw.exe"; Parameters: "main.py"; WorkingDir: "{app}"; IconFilename: "{app}\assets\icon.ico"; AppUserModelID: "PythonHotel.Desktop"; Tasks: desktopicon
 
 [Run]
 Filename: "{tmp}\python-installer.exe"; Parameters: "/quiet InstallAllUsers=0 PrependPath=1 Include_launcher=0 Include_test=0 Include_doc=0"; Check: NeedPython; StatusMsg: "Installing Python..."

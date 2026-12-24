@@ -19,6 +19,8 @@ from PySide6.QtWidgets import (
 )
 
 BASE = Path(__file__).parent
+# Mora da bude isto kao AppUserModelID u installer.iss, inace traka zadataka prikazuje ikonicu Pajtona
+APP_ID = "PythonHotel.Desktop"
 FONT_PATH = BASE / "assets" / "PressStart2P-Regular.ttf"
 
 STYLE = """
@@ -92,7 +94,7 @@ class MainWindow(QWidget):
 def main():
     """Pokrece Qt aplikaciju: ikonica, font Press Start 2P, stil i glavni prozor."""
     try:  # da traka zadataka pokaze nasu ikonicu, a ne Pythonovu
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("pythonhotel.game")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     except Exception:
         pass
     app = QApplication(sys.argv)
