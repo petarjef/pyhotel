@@ -460,5 +460,9 @@ class HotelPage(QWidget):
         super().showEvent(e)
         if not self._placed:  # na pocetku pokazi prizemlje
             self._placed = True
-            bar = self.scroll.verticalScrollBar()
-            QTimer.singleShot(50, lambda: bar.setValue(bar.maximum()))
+            QTimer.singleShot(50, self.to_ground)
+
+    def to_ground(self):
+        """Skroluje do prizemlja."""
+        bar = self.scroll.verticalScrollBar()
+        bar.setValue(bar.maximum())

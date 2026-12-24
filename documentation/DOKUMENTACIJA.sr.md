@@ -164,7 +164,7 @@ Spisak poglavlja knjige (`SECTIONS` u `lectures.py`) je odvojen i koristi se sam
 ### 6.1 `main.py`
 - Pravi `QApplication`, učitava font **Press Start 2P** (`QFontDatabase`) i postavlja ga kao podrazumevani.
 - `STYLE` je **Qt stylesheet** (sličan CSS‑u) za dugmad tabova.
-- `MainWindow` ima zaglavlje od 3 dugmeta (`QPushButton`, `checkable`) u `QButtonGroup` (isključivi izbor) i `QStackedWidget` ispod. Klik na dugme menja `stack.setCurrentIndex(i)`. Početni tab je **PLAY**.
+- `MainWindow` ima zaglavlje od 3 dugmeta (`QPushButton`, `checkable`) u `QButtonGroup` (isključivi izbor) i `QStackedWidget` ispod. Klik na dugme menja `stack.setCurrentIndex(i)`. Početni tab je **PLAY**. Klik na PLAY dok je već otvoren zove `PlayPage.go_home()` (hotel, od prizemlja); iz drugog taba vraća tamo gde se stalo.
 - Na Windowsu poziva `SetCurrentProcessExplicitAppUserModelID` da traka zadataka prikaže našu ikonicu umesto Pythonove (u `try/except` jer na drugim sistemima ne postoji). Isti ID, ime i ikonicu `mark_window()` upisuje i na sam prozor, jer dokovi kao Seelen UI čitaju samo odatle.
 - `main()` se poziva samo kad se fajl pokreće direktno (`if __name__ == "__main__":`), pa se `main.py` može bezbedno uvesti (npr. u testu).
 
@@ -239,7 +239,7 @@ Klase:
 
 **Zašto kernel, a ne `exec()`/`subprocess`?** Kernel ostaje upaljen, pa se NumPy i Matplotlib učitavaju samo jednom; pre svakog pokretanja `CLEAR_VARS` tiho briše promenljive, pa svako kreće od prazne memorije. Korisnički kod ne može da sruši samu igru jer radi u drugom procesu.
 
-**Notebook (`cells.py`)** – otvara se dugmetom NOTEBOOK u slobodnom Code Labu. `Notebook` nasleđuje `CodeLab`, ali ima svoj kernel i ne poziva `CLEAR_VARS`, pa ćelije dele memoriju do RESET‑a. Ćelije čekaju u redu (`queue`) i izvršavaju se jedna po jedna; posle greške ostale se ne pokreću. `Shift+Enter` pokreće ćeliju i prelazi na sledeću.
+**Notebook (`cells.py`)** – bira se prekidačem CODE LAB / NOTEBOOK gore desno (`_add_modes`). BACK iz oba vodi u hotel, a vrata u prizemlju pamte poslednji izbor. Kod iz slobodnog laba ostaje i kad se u međuvremenu otvori zadatak (`free_code`). `Notebook` nasleđuje `CodeLab`, ali ima svoj kernel i ne poziva `CLEAR_VARS`, pa ćelije dele memoriju do RESET‑a. Ćelije čekaju u redu (`queue`) i izvršavaju se jedna po jedna; posle greške ostale se ne pokreću. `Shift+Enter` pokreće ćeliju i prelazi na sledeću.
 
 ### 6.5 `progress.py`
 - Rešeni nivoi se čuvaju pod ključem `solved_v2` (novi raspored od 16 spratova); u browseru je to `pyhotel.solved.v2`.

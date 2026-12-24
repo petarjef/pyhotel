@@ -77,19 +77,26 @@ class MainWindow(QWidget):
             group.addButton(btn, i)
             header.addWidget(btn, stretch)
             # idx=i vezuje trenutni i u lambdu; bez toga bi svi tabovi otvarali poslednji ekran
-            btn.clicked.connect(lambda _=False, idx=i: self.stack.setCurrentIndex(idx))
+            btn.clicked.connect(lambda _=False, idx=i: self._open_tab(idx))
             if title == "PLAY":
                 btn.setChecked(True)
 
         #Ekrani
         self.stack.addWidget(LecturesPage())
-        self.stack.addWidget(PlayPage())
+        self.play = PlayPage()
+        self.stack.addWidget(self.play)
         self.stack.addWidget(ChatPage())
         # redosled u stack-u mora da se poklapa sa redosledom dugmadi iznad (0 Lectures, 1 PLAY, 2 Help AI)
         self.stack.setCurrentIndex(1)
 
         outer.addLayout(header)
         outer.addWidget(self.stack, 1)
+
+    def _open_tab(self, idx):
+        """Menja tab. PLAY dok je vec otvoren vraca na hotel; iz drugog taba vraca tamo gde se stalo."""
+        if self.stack.currentIndex() == idx == 1:
+            self.play.go_home()
+        self.stack.setCurrentIndex(idx)
 
     def event(self, e):
         """Qt pravi nov prozor i kad se prvi put otvori pregledac u Lectures, pa ga

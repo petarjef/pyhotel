@@ -57,6 +57,11 @@ QPushButton#ghost {
 }
 QPushButton#ghost:hover { background: #2b4468; }
 QPushButton#ghost:disabled { color: #5d7391; border-color: #2f4566; }
+QWidget#modes { border: 2px solid #4a6488; }
+QPushButton#mode, QPushButton#mode_on { border: none; padding: 8px 8px; font-size: 8px; }
+QPushButton#mode { background: transparent; color: #b9cbe4; }
+QPushButton#mode:hover { background: #2b4468; }
+QPushButton#mode_on { background: #ffd43b; color: #101826; }
 QLabel#title { color: #ffd43b; font-size: 10px; }
 QLabel#subtitle { color: #b9cbe4; font-size: 8px; }
 QWidget#strip { background: #26405f; }
@@ -157,6 +162,7 @@ class CodeEdit(QPlainTextEdit):
 class CodeLab(QWidget):
     """Ceo ekran Code Laba: dugmad, tekst zadatka, editor, izlaz, slike grafika i polje za unos."""
     back = Signal()
+    switch_mode = Signal()   # prekidac CODE LAB / NOTEBOOK
 
     def __init__(self):
         """Gradi izgled i povezuje dugmad. Kernel se NE pokrece ovde nego tek pri prvom koriscenju."""
@@ -208,7 +214,7 @@ class CodeLab(QWidget):
         self.task_box.setWidget(self.task)
         lay.addWidget(self.task_box)
 
-        self.code_strip, self.code_bar, _ = self._strip("KOD")
+        self.code_strip, self.code_bar, self.code_name = self._strip("KOD")
         for b in (self.b_reset, self.b_stop, self.b_run):
             self.code_bar.addWidget(b)
         lay.addWidget(self.code_strip)
@@ -307,6 +313,23 @@ class CodeLab(QWidget):
         b.setObjectName(kind)
         b.setCursor(Qt.PointingHandCursor)
         return b
+
+    def _add_modes(self, active):
+        """Prekidac CODE LAB / NOTEBOOK gore desno; klik na neaktivnu stranu emituje switch_mode."""
+        self.modes = QWidget()
+        self.modes.setObjectName("modes")
+        self.modes.setAttribute(Qt.WA_StyledBackground, True)
+        row = QHBoxLayout(self.modes)
+        row.setContentsMargins(2, 2, 2, 2)
+        row.setSpacing(0)
+        self.mode_btns = {}
+        for name in ("CODE LAB", "NOTEBOOK"):
+            b = self._btn(name, "mode_on" if name == active else "mode")
+            if name != active:
+                b.clicked.connect(self.switch_mode)
+            row.addWidget(b)
+            self.mode_btns[name] = b
+        self.bar.addWidget(self.modes)
 
     # ---------- javni deo ----------
     def start(self, title, subtitle, task_text, starter=""):

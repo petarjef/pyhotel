@@ -134,6 +134,10 @@ h2.big { font-size: 16px; }
   font-family: Consolas, "Courier New", monospace; font-size: 14px; line-height: 1.45; margin: 0;
   border: 0; padding: 8px; resize: none; width: 100%; tab-size: 4;
 }
+.modes { display: flex; padding: 2px; box-shadow: inset 0 0 0 2px #4a6488; }
+.modes .ybtn { padding: 8px; }
+.modes .ybtn:not(.on) { background: transparent; color: #b9cbe4; }
+.modes .ybtn:not(.on):hover { background: #2b4468; }
 .names { flex: 1; min-width: 0; padding-left: 6px; }
 #labTitle { color: var(--yellow); font-size: 10px; }
 #labSub { color: #b9cbe4; font-size: 8px; margin-top: 6px; }
@@ -175,7 +179,7 @@ h2.big { font-size: 16px; }
 #labOut:empty::before { content: "Nema ispisa."; color: #6f84a3; }
 #labStdinBox { flex: none; height: 54px; background: #172338; color: #ffd43b; outline: none; }
 #labStatus { color: #b9cbe4; font-size: 8px; text-align: right; }
-#nbStatus { flex: none; background: var(--navy); color: #9fb6d6; font-size: 8px; padding: 4px 8px; min-height: 18px; }
+#nbStatus { flex: none; background: var(--navy); color: #9fb6d6; font-size: 8px; line-height: 1.5; padding: 4px 8px; min-height: 18px; }
 #labOut { flex: 2; min-height: 60px; background: #0a1220; color: #9be28f; overflow: auto; white-space: pre-wrap; word-break: break-word; }
 #labImgs { flex: none; max-height: 32%; overflow: auto; background: #0a1220; }
 #labImgs img, .cell img { display: block; max-width: 100%; background: #fff; margin: 6px 0; }

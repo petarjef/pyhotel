@@ -164,7 +164,7 @@ The list of book chapters (`SECTIONS` in `lectures.py`) is separate and is used 
 ### 6.1 `main.py`
 - Creates `QApplication`, loads the **Press Start 2P** font (`QFontDatabase`) and sets it as the default.
 - `STYLE` is a **Qt stylesheet** (CSS-like) for the tab buttons.
-- `MainWindow` has a header of 3 buttons (`QPushButton`, `checkable`) in a `QButtonGroup` (exclusive) and a `QStackedWidget` below. A click calls `stack.setCurrentIndex(i)`. The initial tab is **PLAY**.
+- `MainWindow` has a header of 3 buttons (`QPushButton`, `checkable`) in a `QButtonGroup` (exclusive) and a `QStackedWidget` below. A click calls `stack.setCurrentIndex(i)`. The initial tab is **PLAY**. Clicking PLAY while it is already open calls `PlayPage.go_home()` (the hotel, at the ground floor); from another tab it returns to where the player was.
 - On Windows it calls `SetCurrentProcessExplicitAppUserModelID` so the taskbar shows our icon instead of Python's (in `try/except` since it does not exist elsewhere). `mark_window()` writes the same ID, name and icon onto the window itself, because docks such as Seelen UI only read them there.
 - `main()` runs only when the file is executed directly (`if __name__ == "__main__":`), so `main.py` can be imported safely (e.g. in a test).
 
@@ -239,7 +239,7 @@ Classes:
 
 **Why a kernel and not `exec()`/`subprocess`?** The kernel stays running, so NumPy and Matplotlib load only once; before each run `CLEAR_VARS` silently wipes the variables, so every run starts clean. User code cannot crash the game itself because it runs in another process.
 
-**Notebook (`cells.py`)** – opened with the NOTEBOOK button in the free Code Lab. `Notebook` inherits from `CodeLab` but has its own kernel and never calls `CLEAR_VARS`, so cells share memory until RESET. Cells wait in a `queue` and run one at a time; after an error the rest are not run. `Shift+Enter` runs a cell and moves to the next one.
+**Notebook (`cells.py`)** – chosen with the CODE LAB / NOTEBOOK switch at the top right (`_add_modes`). BACK from either one leads to the hotel, and the ground-floor door remembers the last choice. Code in the free lab survives opening a task in between (`free_code`). `Notebook` inherits from `CodeLab` but has its own kernel and never calls `CLEAR_VARS`, so cells share memory until RESET. Cells wait in a `queue` and run one at a time; after an error the rest are not run. `Shift+Enter` runs a cell and moves to the next one.
 
 ### 6.5 `progress.py`
 - Solved levels are stored under the key `solved_v2` (the 16-floor layout); in the browser it is `pyhotel.solved.v2`.

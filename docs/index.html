@@ -79,7 +79,9 @@
         <div class="bar">
           <button class="ybtn" id="labBack">&lt; BACK</button>
           <div class="names"><div id="labTitle"></div><div id="labSub"></div></div>
-          <button class="ybtn" id="labBook">NOTEBOOK</button>
+          <div class="modes" id="labModes" role="group" aria-label="Code Lab ili notebook">
+            <button class="ybtn on" aria-pressed="true">CODE LAB</button><button class="ybtn" aria-pressed="false">NOTEBOOK</button>
+          </div>
         </div>
         <div id="labTask"></div>
         <div class="strip">
@@ -110,12 +112,18 @@
         <div class="bar">
           <button class="ybtn" id="nbBack">&lt; BACK</button>
           <span class="gap"></span>
+          <div class="modes" id="nbModes" role="group" aria-label="Code Lab ili notebook">
+            <button class="ybtn" aria-pressed="false">CODE LAB</button><button class="ybtn on" aria-pressed="true">NOTEBOOK</button>
+          </div>
+        </div>
+        <div id="nbTask"></div>
+        <div class="strip">
+          <span>ĆELIJE</span>
           <button class="ybtn ghost" id="nbReset">RESET</button>
           <button class="ybtn ghost" id="nbStop" disabled>STOP</button>
           <button class="ybtn" id="nbAdd">+ CELL</button>
           <button class="ybtn" id="nbAll">RUN ALL</button>
         </div>
-        <div id="nbTask"></div>
         <div id="nbStatus"></div>
         <div id="nbCells" class="scroll"></div>
       </div>

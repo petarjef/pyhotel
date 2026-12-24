@@ -12,10 +12,14 @@ program that is still running, and **RESET** restarts Python.
 In the coding levels, **CHECK** runs your code and compares its output with the
 expected one. If they differ, the expected output is shown under yours.
 
-The **NOTEBOOK**, opened from the Code Lab, has cells that share memory, as in
-Jupyter. Variables stay until you press **RESET**, so `np.random.seed(1)` can sit
-in its own cell and run once. In the browser, **STOP** clears them too. The cells
-themselves are kept until you close the game or reload the page.
+The switch at the top right of the Code Lab changes between **CODE LAB** and
+**NOTEBOOK**. The notebook has cells that share memory, as in Jupyter. Variables
+stay until you press **RESET**, so `np.random.seed(1)` can sit in its own cell and
+run once. In the browser, **STOP** clears them too. The cells themselves are
+kept until you close the game or reload the page.
+
+**PLAY** at the top takes you back to the hotel. If you come from
+Lectures or Help AI, the first click returns to the level you were on.
 
 ## Play
 
@@ -49,7 +53,7 @@ and `python verify_tasks.py` (checks every task and quiz). More in `documentatio
 - **Hotel:** 16 floors that follow the course, with 12 levels each. Floors 1-11 mix quizzes and
   coding tasks. Floors 12-16 (NumPy, Matplotlib, Pandas, Monte Carlo, linear programming) are coding only.
 - **Code Lab:** a built-in Python editor with line numbers and syntax colours. It runs on a Jupyter kernel on Windows and on Pyodide in the browser.
-- **Notebook:** cells with shared memory, opened from the Code Lab.
+- **Notebook:** cells with shared memory, one switch away from the Code Lab.
 - **Lectures:** the course book, opened from its website ([dazdejkovic.github.io/OI_25_jb1](https://dazdejkovic.github.io/OI_25_jb1/OI_25_00_uvod.html)). It needs an internet connection.
 - **Monty Python:** an AI tutor that answers Python questions.
   It uses Google Gemini with your own free API key (see below).

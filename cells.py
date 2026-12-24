@@ -107,15 +107,15 @@ class Notebook(CodeLab):
         self.active = None   # celija koja se izvrsava ili je poslednja izvrsena
         self.n = 0
         self._own = (self.out, self.imgs, self.img_lay)
-        for w in (self.b_run, self.code, self.out, self.code_strip, self.out_strip, self.title, self.subtitle):
+        for w in (self.b_run, self.code, self.out, self.out_strip, self.title, self.subtitle):
             w.hide()
 
         self.b_add = self._btn("+ CELL")
         self.b_all = self._btn("RUN ALL")
-        for b in (self.b_stop, self.b_reset):
-            self.code_bar.removeWidget(b)
-        for b in (self.b_reset, self.b_stop, self.b_add, self.b_all):
-            self.bar.addWidget(b)
+        self.code_name.setText("ĆELIJE")
+        for b in (self.b_add, self.b_all):
+            self.code_bar.addWidget(b)
+        self._add_modes("NOTEBOOK")
         self.b_add.clicked.connect(lambda: self.add_cell().code.setFocus())
         self.b_all.clicked.connect(lambda: self.enqueue(self.cells))
 

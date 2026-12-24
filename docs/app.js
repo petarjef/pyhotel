@@ -28,11 +28,17 @@ function showTab(name) {
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("on", p.id === "page-" + name));
   if (name === "play") hotel.draw();
 }
-document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+document.querySelectorAll("#tabs button").forEach((b) => b.addEventListener("click", () => {
+  // PLAY dok je vec otvoren vraca na hotel; iz drugog taba vraca tamo gde se stalo
+  if (b.dataset.tab === "play" && b.classList.contains("on")) { goHotel(); hotel.toGround(); }
+  showTab(b.dataset.tab);
+}));
 
 function showView(page, id) {
   document.querySelectorAll(`#page-${page} .view`).forEach((v) => (v.hidden = v.id !== id));
 }
+
+function goHotel() { showView("play", "v-hotel"); hotel.draw(); }
 
 /* ---------------- lectures ---------------- */
 const BOOK_BASE = "https://dazdejkovic.github.io/OI_25_jb1/";
@@ -224,7 +230,7 @@ const hotel = (() => {
   canvas.addEventListener("mouseleave", () => { if (doorHover) { doorHover = false; draw(); } });
   canvas.addEventListener("click", (ev) => {
     const p = pos(ev);
-    if (inDoor(p)) return openFreeLab();
+    if (inDoor(p)) return openFree(freeMode);
     const i = floorAt(p);
     if (i !== null && floorState(i) !== "locked") openFloor(i + 1);
   });
@@ -247,19 +253,17 @@ const hotel = (() => {
   }
   cloud("cloudUp", true); cloud("cloudDown", false);
 
-  function start() {
-    setup(); draw();
-    $("hotelScroll").scrollTop = $("hotelScroll").scrollHeight;   // na pocetku prizemlje
-  }
+  function toGround() { $("hotelScroll").scrollTop = $("hotelScroll").scrollHeight; }
+  function start() { setup(); draw(); toGround(); }
   document.fonts.load('8px "Press Start 2P"').then(() => document.fonts.load('16px "Press Start 2P"')).then(() => {
     showTab("play"); start();
   });
   addEventListener("resize", () => { setup(); draw(); });
-  return { draw, allDone };
+  return { draw, allDone, toGround };
 })();
 
 /* ---------------- nivoi, kviz ---------------- */
-let cur = { floor: 1, level: 1, from: "levels" };
+let cur = { floor: 1, level: 1 };
 
 function getTask(f, l) {
   if (!CODE[f] || l < 1 || l > LEVELS) return null;
@@ -289,10 +293,10 @@ function showLevels() {
   }
   showView("play", "v-levels");
 }
-$("levelsBack").onclick = () => { showView("play", "v-hotel"); hotel.draw(); };
+$("levelsBack").onclick = goHotel;
 
 function openLevel(f, l) {
-  cur = { floor: f, level: l, from: "levels" };
+  cur = { floor: f, level: l };
   const t = getTask(f, l);
   if (!t) return showLevels();
   const title = `Sprat ${f} - Nivo ${l}`;
@@ -426,6 +430,7 @@ function codeEditor(code, onRun, cls) {
 
 const lab = (() => {
   let worker = null, running = false, checking = false, captured = "", expected = null, workerReady = false;
+  let isFree = false, freeCode = "";   // freeCode: kod iz slobodnog laba, dok je na ekranu zadatak
   const code = $("labCode"), out = $("labOut"), status = $("labStatus"), stdin = $("labStdinBox");
   const setCode = codeEditor(code, () => run(false), "numbered");
 
@@ -493,15 +498,23 @@ const lab = (() => {
   function reset() { clearWrong(); newWorker(); setRunning(false); checking = false; out.textContent = "Python restarted."; $("labImgs").innerHTML = ""; }
 
   function start(title, sub, taskText, starter, exp, free) {
+    if (isFree) freeCode = code.value;
+    isFree = free;
     expected = exp; checking = false; showResult(null);
     $("labTitle").textContent = title; $("labSub").textContent = sub;
     $("labTask").textContent = taskText;
     setCode(starter); out.textContent = ""; $("labImgs").innerHTML = "";
-    $("labCheck").hidden = free; $("labBook").hidden = !free; $("labNext").hidden = true;
+    $("labCheck").hidden = free; $("labModes").hidden = !free; $("labNext").hidden = true;
     stdin.value = ""; syncStdin();
     showView("play", "v-lab");
     if (!worker) newWorker();   // zagrej Python dok korisnik cita zadatak
     setRunning(false);
+  }
+
+  // slobodan Code Lab, bez provere; kod od ranije ostaje
+  function openFree() {
+    if (isFree) return showView("play", "v-lab");
+    start("", "", "CODE LAB: piši Python i pritisni RUN (ili Ctrl+Enter).", freeCode, null, true);
   }
 
   function syncStdin() { stdin.hidden = !/\binput\s*\(/.test(code.value); }
@@ -511,15 +524,23 @@ const lab = (() => {
   $("labStop").onclick = stop;
   $("labReset").onclick = reset;
   $("labNext").onclick = next;
-  $("labBack").onclick = () => { if (cur.from === "levels") showLevels(); else { showView("play", "v-hotel"); hotel.draw(); } };
+  $("labBack").onclick = () => (isFree ? goHotel() : showLevels());
   code.addEventListener("input", syncStdin);
-  return { start };
+  return { start, openFree };
 })();
 
-function loadTask(title, sub, t) { cur.from = "levels"; lab.start(title, sub, t.text, t.starter, t.expected, false); }
-function openFreeLab() {
-  cur.from = "hotel";
-  lab.start("CODE LAB", "", "Piši Python i pritisni RUN (ili Ctrl+Enter).", "", null, true);
+function loadTask(title, sub, t) { lab.start(title, sub, t.text, t.starter, t.expected, false); }
+
+// Slobodan rad bez zadatka: Code Lab ili notebook. Izbor se pamti dok je stranica otvorena.
+let freeMode = "lab";
+function openFree(mode) {
+  freeMode = mode;
+  if (mode === "lab") lab.openFree(); else notebook.open();
+}
+for (const id of ["labModes", "nbModes"]) {
+  const [l, n] = $(id).children;
+  l.onclick = () => { if (freeMode !== "lab") openFree("lab"); };
+  n.onclick = () => { if (freeMode !== "notebook") openFree("notebook"); };
 }
 
 /* ---------------- Notebook ---------------- */
@@ -626,7 +647,7 @@ const notebook = (() => {
   $("nbAll").onclick = () => enqueue(cells);
   $("nbStop").onclick = () => { if (active) { active.out.textContent += "\n[zaustavljeno]"; restart("Python je zaustavljen i promenljive su obrisane"); } };
   $("nbReset").onclick = () => restart("Python je restartovan");
-  $("nbBack").onclick = () => showView("play", "v-lab");
+  $("nbBack").onclick = goHotel;
 
   function open() {
     note();
@@ -637,7 +658,6 @@ const notebook = (() => {
   }
   return { open };
 })();
-$("labBook").onclick = notebook.open;
 
 /* ---------------- AI tutor (Gemini) ---------------- */
 const SYSTEM =

@@ -359,18 +359,17 @@ class TaskLab(CodeLab):
     """Code Lab sa dugmetom CHECK koje poredi output sa ocekivanim."""
     solved = Signal()
     next_clicked = Signal()
-    open_notebook = Signal()
 
     def __init__(self):
-        """Dodaje NOTEBOOK (samo u slobodnom labu), CHECK, rezultat i NEXT u traci ISPIS, i trazeni ispis."""
+        """Dodaje prekidac za notebook (samo u slobodnom labu), CHECK, rezultat i NEXT u traci ISPIS, i trazeni ispis."""
         super().__init__()
         self.setStyleSheet(self.styleSheet() + RESULT_STYLE)
         self.expected = None
         self.checking = False
         self.captured = ""
-        self.b_book = self._btn("NOTEBOOK")
-        self.bar.addWidget(self.b_book)
-        self.b_book.clicked.connect(self.open_notebook)
+        self.free = False      # True dok je otvoren slobodan lab
+        self.free_code = ""    # kod iz slobodnog laba, dok je na ekranu zadatak
+        self._add_modes("CODE LAB")
         self.b_check = self._btn("CHECK", "go")
         self.code_bar.addWidget(self.b_check)
         self.b_check.clicked.connect(self.check)
@@ -421,21 +420,28 @@ class TaskLab(CodeLab):
 
     def load_task(self, title, subtitle, text, starter, expected):
         """Otvara zadatak: postavlja ocekivani ispis i pocetni kod."""
+        if self.free:
+            self.free_code = self.code.toPlainText()
+            self.free = False
         self.expected = expected
-        self.b_book.hide()
+        self.modes.hide()
         self.b_check.show()
         self.b_next.hide()
         self._show_result(None)
         self.start(title, subtitle, text, starter)
 
     def load_free(self):
-        """Otvara slobodan Code Lab (bez provere, CHECK je sakriven)."""
+        """Otvara slobodan Code Lab (bez provere, CHECK je sakriven). Kod od ranije ostaje."""
+        if self.free:
+            self.code.setFocus()
+            return
+        self.free = True
         self.expected = None
-        self.b_book.show()
+        self.modes.show()
         self.b_check.hide()
         self.b_next.hide()
         self._show_result(None)
-        self.start("CODE LAB", "", "Piši Python i pritisni RUN (ili Ctrl+Enter).")
+        self.start("", "", "CODE LAB: piši Python i pritisni RUN (ili Ctrl+Enter).", self.free_code)
 
     def check(self):
         """Pokrece kod i usput hvata ispis (captured). Poredjenje sa ocekivanim se radi tek
@@ -487,12 +493,11 @@ class PlayPage(QStackedWidget):
             self.addWidget(w)
         self.floor = 1
         self.level = 1
-        # odakle je lab otvoren: 0 = hotel (slobodan lab), 1 = lista nivoa
-        self.lab_from = 0
+        self.free_mode = 3   # sta otvaraju vrata u prizemlju: 3 = Code Lab, 4 = notebook
 
         # povezivanje signala: sta se desi kad ekran nesto javi
         self.hotel_page.floor_clicked.connect(self._open_floor)
-        self.hotel_page.open_lab.connect(self._open_free_lab)
+        self.hotel_page.open_lab.connect(lambda: self._open_free(self.free_mode))
         self.levels.back.connect(lambda: self.setCurrentIndex(0))
         self.levels.level_chosen.connect(self._open_level)
         self.quiz.back.connect(self._to_levels)
@@ -501,8 +506,14 @@ class PlayPage(QStackedWidget):
         self.lab.solved.connect(self._solved)
         self.quiz.next_clicked.connect(self._next)
         self.lab.next_clicked.connect(self._next)
-        self.lab.open_notebook.connect(self._open_notebook)
-        self.notebook.back.connect(lambda: self.setCurrentIndex(3))
+        self.lab.switch_mode.connect(lambda: self._open_free(4))
+        self.notebook.switch_mode.connect(lambda: self._open_free(3))
+        self.notebook.back.connect(lambda: self.setCurrentIndex(0))
+
+    def go_home(self):
+        """Ponovni klik na tab PLAY: hotel, od prizemlja."""
+        self.setCurrentIndex(0)
+        self.hotel_page.to_ground()
 
     def _open_floor(self, n):
         """Klik na sprat u hotelu: pamti sprat i prikazuje listu nivoa."""
@@ -514,23 +525,21 @@ class PlayPage(QStackedWidget):
         self.levels.show_floor(self.floor)
         self.setCurrentIndex(1)
 
-    def _open_free_lab(self):
-        """Vrata u prizemlju: slobodan Code Lab."""
-        self.lab_from = 0
-        self.lab.load_free()
-        self.setCurrentIndex(3)
-
-    def _open_notebook(self):
-        """Dugme NOTEBOOK u slobodnom labu: celije sa zajednickom memorijom."""
-        self.setCurrentIndex(4)
-        self.notebook.open()
+    def _open_free(self, mode):
+        """Slobodan rad bez zadatka: Code Lab (3) ili notebook (4). Izbor se pamti do zatvaranja igre."""
+        self.free_mode = mode
+        self.setCurrentIndex(mode)
+        if mode == 4:
+            self.notebook.open()
+        else:
+            self.lab.load_free()
 
     def _leave_lab(self):
-        """Dugme nazad u labu: vraca se tamo odakle je lab otvoren."""
-        if self.lab_from == 1:
-            self._to_levels()
-        else:
+        """BACK u labu: iz slobodnog Code Laba u hotel, iz zadatka na listu nivoa."""
+        if self.lab.free:
             self.setCurrentIndex(0)
+        else:
+            self._to_levels()
 
     def _open_level(self, floor, level):
         """Otvara kviz ili zadatak sa kodom, zavisno od tipa koji vraca tasks.get_task."""
@@ -541,7 +550,6 @@ class PlayPage(QStackedWidget):
             self.quiz.load(title, t)
             self.setCurrentIndex(2)
         else:
-            self.lab_from = 1
             self.lab.load_task(title, hotel.LESSONS[floor - 1], t["text"], t["starter"], t["expected"])
             self.setCurrentIndex(3)
 
