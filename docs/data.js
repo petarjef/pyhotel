@@ -1633,6 +1633,17 @@ window.HOTEL_DATA = {
   }
  ],
  "checks": {
+  "1-2": [
+   {
+    "swap": [
+     [
+      2.5,
+      3.5
+     ]
+    ],
+    "expected": "147.625"
+   }
+  ],
   "1-4": [
    {
     "data": {
@@ -1714,6 +1725,21 @@ window.HOTEL_DATA = {
      "n": "118"
     },
     "expected": "10 811"
+   }
+  ],
+  "1-12": [
+   {
+    "swap": [
+     [
+      9.1,
+      9.4
+     ],
+     [
+      87,
+      80
+     ]
+    ],
+    "expected": "True\nFalse"
    }
   ],
   "2-2": [
@@ -2070,6 +2096,84 @@ window.HOTEL_DATA = {
      "tekst": "\"Model je dobar. Podaci, nazalost, nisu.\""
     },
     "expected": "model-je-dobar-podaci-nazalost-nisu\n6 nazalost"
+   }
+  ],
+  "6-2": [
+   {
+    "swap": [
+     [
+      1103,
+      1203
+     ]
+    ],
+    "expected": "2.8804462"
+   }
+  ],
+  "6-4": [
+   {
+    "swap": [
+     [
+      39,
+      40
+     ],
+     [
+      32,
+      33
+     ]
+    ],
+    "expected": "18643560 True"
+   }
+  ],
+  "6-6": [
+   {
+    "swap": [
+     [
+      52,
+      50
+     ]
+    ],
+    "expected": "307619"
+   }
+  ],
+  "6-8": [
+   {
+    "swap": [
+     [
+      1764,
+      1849
+     ],
+     [
+      35,
+      42
+     ]
+    ],
+    "expected": "43 21"
+   }
+  ],
+  "6-10": [
+   {
+    "swap": [
+     [
+      2.5,
+      1.5
+     ],
+     [
+      3.45,
+      5.45
+     ]
+    ],
+    "expected": "4.48 1.7"
+   }
+  ],
+  "6-12": [
+   {
+    "swap": [
+     [
+      7,
+      5
+     ]
+    ],
+    "expected": "[2, 17, 23, 30, 34]"
    }
   ],
   "7-2": [
@@ -2447,6 +2551,17 @@ window.HOTEL_DATA = {
     "expected": "0"
    }
   ],
+  "9-12": [
+   {
+    "swap": [
+     [
+      0.0001,
+      0.001
+     ]
+    ],
+    "expected": "1359"
+   }
+  ],
   "10-2": [
    {
     "call": "[bool(je_prost(n)) for n in (1, 2, 3, 4)]",
@@ -2639,6 +2754,24 @@ window.HOTEL_DATA = {
     "expected": "90\nGreska: unos\nGreska: unos\nGreska: unos"
    }
   ],
+  "12-1": [
+   {
+    "swap": [
+     [
+      20,
+      41
+     ]
+    ],
+    "expected": "[ 1. 11. 21. 31. 41.]"
+   }
+  ],
+  "12-2": [
+   {
+    "opis": "matrica M, niz a i njihov zbir",
+    "call": "[M.tolist(), a.tolist(), (M + a).tolist()]",
+    "expected": "[[[1, 2, 3], [4, 5, 6]], [1, 2, 3], [[2, 4, 6], [5, 7, 9]]]"
+   }
+  ],
   "12-3": [
    {
     "call": "obrnuta_jedinicna(1)",
@@ -2733,6 +2866,17 @@ window.HOTEL_DATA = {
     "expected": "3\n[20. 21. 22. 21. 21. 21.]"
    }
   ],
+  "12-10": [
+   {
+    "swap": [
+     [
+      4,
+      9
+     ]
+    ],
+    "expected": "3.0 1.5"
+   }
+  ],
   "12-11": [
    {
     "data": {
@@ -2745,6 +2889,17 @@ window.HOTEL_DATA = {
      "O": "np.array([[5, 9, 6], [7, 5, 6], [9, 10, 9]])"
     },
     "expected": "[[-2.  1. -1.]\n [ 0. -3. -1.]\n [ 2.  2.  2.]]"
+   }
+  ],
+  "12-12": [
+   {
+    "swap": [
+     [
+      100,
+      110
+     ]
+    ],
+    "expected": "36.0 38.0"
    }
   ],
   "13-1": [
@@ -3129,6 +3284,61 @@ window.HOTEL_DATA = {
     "expected": "[0, 0, 100, 0, 0, 0]"
    }
   ],
+  "16-1": [
+   {
+    "swap": [
+     [
+      60,
+      50
+     ]
+    ],
+    "expected": "10.0 30.0"
+   }
+  ],
+  "16-2": [
+   {
+    "swap": [
+     [
+      18,
+      15
+     ]
+    ],
+    "expected": "330.0"
+   }
+  ],
+  "16-3": [
+   {
+    "swap": [
+     [
+      15,
+      20
+     ]
+    ],
+    "expected": "3.0"
+   }
+  ],
+  "16-4": [
+   {
+    "swap": [
+     [
+      40,
+      30
+     ]
+    ],
+    "expected": "60.0 30.0 10.0"
+   }
+  ],
+  "16-5": [
+   {
+    "swap": [
+     [
+      250,
+      230
+     ]
+    ],
+    "expected": "48189.2"
+   }
+  ],
   "16-6": [
    {
     "data": {
@@ -3217,7 +3427,18 @@ window.HOTEL_DATA = {
     },
     "expected": "['B', 'D']"
    }
+  ],
+  "16-12": [
+   {
+    "swap": [
+     [
+      0.09,
+      0.16
+     ]
+    ],
+    "expected": "0.8 0.2"
+   }
   ]
  },
- "checker": "\nimport ast, io, json, sys\n\nclass _Stop(BaseException):\n    pass\n\nclass _Buffer(io.StringIO):\n    def write(self, s):\n        if self.tell() > 100000:      # beskonacna petlja sa print-om\n            raise _Stop\n        return super().write(s)\n\ndef _values(data):\n    \"\"\"Vrednosti se racunaju ovde, da ne zavise od toga sta je igrac uvezao.\"\"\"\n    space = {}\n    text = \" \".join(data.values())\n    if \"np.\" in text:\n        import numpy\n        space[\"np\"] = numpy\n    if \"pd.\" in text:\n        import pandas\n        space[\"pd\"] = pandas\n    return {name: eval(value, space) for name, value in data.items()}\n\ndef _one(code, test):\n    space = {\"__name__\": \"__main__\"}\n    try:\n        shell = get_ipython()         # desktop: kod moze da ima %naredbe\n        code = shell.transform_cell(code)\n        space[\"get_ipython\"] = get_ipython\n    except NameError:\n        pass\n    tree = ast.parse(code)\n    data = _values(test.get(\"data\", {}))\n    missing = set(data)\n    for node in tree.body:            # menja se samo prva dodela svake promenljive\n        target = node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else getattr(node, \"target\", None)\n        name = getattr(target, \"id\", None)\n        if isinstance(node, (ast.Assign, ast.AnnAssign)) and name in missing:\n            missing.discard(name)\n            space[\"_test_\" + name] = data[name]\n            node.value = ast.copy_location(ast.Name(\"_test_\" + name, ast.Load()), target)\n    if missing:\n        return {\"out\": \"\", \"missing\": sorted(missing)}\n    last = None\n    if tree.body and isinstance(tree.body[-1], ast.Expr):   # kao Jupyter: poslednji izraz se ispisuje\n        last = ast.Expression(tree.body.pop().value)\n    plt = sys.modules.get(\"matplotlib.pyplot\")\n    if plt:                           # plt.show() bi zatvorio sliku pre provere\n        show, plt.show = plt.show, lambda *a, **k: None\n    old = sys.stdout\n    sys.stdout = buffer = _Buffer()\n    error = \"\"\n    try:\n        exec(compile(ast.fix_missing_locations(tree), \"<code>\", \"exec\"), space)\n        if last is not None:\n            value = eval(compile(ast.fix_missing_locations(last), \"<code>\", \"eval\"), space)\n            if value is not None:\n                print(repr(value))\n        if \"call\" in test:\n            sys.stdout = buffer = _Buffer()                 # vazi samo rezultat poziva\n            print(eval(test[\"call\"], space))\n    except (Exception, SystemExit, _Stop) as e:\n        error = \"previše ispisa\" if isinstance(e, _Stop) else type(e).__name__\n    finally:\n        sys.stdout = old\n        if plt:\n            plt.show = show\n            plt.close(\"all\")\n    return {\"out\": buffer.getvalue()[:5000] + error}\n\ndef _all(text):\n    code, tests = json.loads(text)\n    print(\"@@CHECK@@\" + json.dumps([_one(code, t) for t in tests]))\n"
+ "checker": "\nimport ast, io, json, sys\n\nclass _Stop(BaseException):\n    pass\n\nclass _Buffer(io.StringIO):\n    def write(self, s):\n        if self.tell() > 100000:      # beskonacna petlja sa print-om\n            raise _Stop\n        return super().write(s)\n\ndef _values(data):\n    \"\"\"Vrednosti se racunaju ovde, da ne zavise od toga sta je igrac uvezao.\"\"\"\n    space = {}\n    text = \" \".join(data.values())\n    if \"np.\" in text:\n        import numpy\n        space[\"np\"] = numpy\n    if \"pd.\" in text:\n        import pandas\n        space[\"pd\"] = pandas\n    return {name: eval(value, space) for name, value in data.items()}\n\ndef _one(code, test):\n    space = {\"__name__\": \"__main__\"}\n    try:\n        shell = get_ipython()         # desktop: kod moze da ima %naredbe\n        code = shell.transform_cell(code)\n        space[\"get_ipython\"] = get_ipython\n    except NameError:\n        pass\n    tree = ast.parse(code)\n    swap = dict(test.get(\"swap\", []))\n    numbers = [n for n in ast.walk(tree) if isinstance(n, ast.Constant) and type(n.value) in (int, float) and n.value in swap]\n    if swap and not numbers:          # rezultat je prepisan, a ne izracunat\n        return {\"out\": \"\", \"missing\": [str(old) for old in swap]}\n    for node in numbers:\n        node.value = swap[node.value]\n    data = _values(test.get(\"data\", {}))\n    missing = set(data)\n    for node in tree.body:            # menja se samo prva dodela svake promenljive\n        target = node.targets[0] if isinstance(node, ast.Assign) and len(node.targets) == 1 else getattr(node, \"target\", None)\n        name = getattr(target, \"id\", None)\n        if isinstance(node, (ast.Assign, ast.AnnAssign)) and name in missing:\n            missing.discard(name)\n            space[\"_test_\" + name] = data[name]\n            node.value = ast.copy_location(ast.Name(\"_test_\" + name, ast.Load()), target)\n    if missing:\n        return {\"out\": \"\", \"missing\": sorted(missing)}\n    last = None\n    if tree.body and isinstance(tree.body[-1], ast.Expr):   # kao Jupyter: poslednji izraz se ispisuje\n        last = ast.Expression(tree.body.pop().value)\n    plt = sys.modules.get(\"matplotlib.pyplot\")\n    if plt:                           # plt.show() bi zatvorio sliku pre provere\n        show, plt.show = plt.show, lambda *a, **k: None\n    old = sys.stdout\n    sys.stdout = buffer = _Buffer()\n    error = \"\"\n    try:\n        exec(compile(ast.fix_missing_locations(tree), \"<code>\", \"exec\"), space)\n        if last is not None:\n            value = eval(compile(ast.fix_missing_locations(last), \"<code>\", \"eval\"), space)\n            if value is not None:\n                print(repr(value))\n        if \"call\" in test:\n            sys.stdout = buffer = _Buffer()                 # vazi samo rezultat poziva\n            print(eval(test[\"call\"], space))\n    except (Exception, SystemExit, _Stop) as e:\n        error = \"previše ispisa\" if isinstance(e, _Stop) else type(e).__name__\n    finally:\n        sys.stdout = old\n        if plt:\n            plt.show = show\n            plt.close(\"all\")\n    return {\"out\": buffer.getvalue()[:5000] + error}\n\ndef _all(text):\n    code, tests = json.loads(text)\n    print(\"@@CHECK@@\" + json.dumps([_one(code, t) for t in tests]))\n"
 };

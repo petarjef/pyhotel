@@ -144,15 +144,16 @@ CODE[floor] = [ zadatak(text, starter, solution, expected), ... ]     # 6 items,
 
 The `cilj` and `linija` fields are only for `verify_tasks.py`: they say that the options are expressions, or code lines, that should be executed.
 
-**Hidden examples – `checks.py`.** `CHECKS[(floor, level)]` is a list of examples, modelled on the check cells from class. There are 235 of them, on 105 of the 126 tasks. Three kinds:
+**Hidden examples – `checks.py`.** `CHECKS[(floor, level)]` is a list of examples, modelled on the check cells from class. There are 254 of them, on 124 of the 126 tasks. Four kinds:
 
 | Kind | What it does |
 |---|---|
 | `podaci(n="274", ispis=...)` | replaces the value of the starting variable `n` and runs the whole code again |
 | `poziv("kusur(1, 10000)", ispis=...)` | runs the code, then calls the player's function with other arguments |
 | `stanje(opis, izraz, ispis=...)` | runs the code, then evaluates an expression, e.g. the heights of the drawn bars |
+| `zamena((2.5, 3.5), ispis=...)` | replaces every number 2.5 in the player's code with 3.5 and runs the code again; used when the task has no starting data, only an expression or a model |
 
-The 21 tasks without examples have no data that could be replaced. `CHECKER` is the Python code that runs the examples. Desktop and web use the same text (the web gets it through `data.js`).
+Only tasks 2-6 and 2-8 (`NO_CHECKS`) have no examples, because the player types a given sentence. `CHECKER` is the Python code that runs the examples. Desktop and web use the same text (the web gets it through `data.js`).
 
 `get_task(floor, level)`:
 - floor **with** a quiz: odd level → `QUIZ[floor][(level-1)//2]`, even level → `CODE[floor][(level-1)//2]`
@@ -222,8 +223,8 @@ Classes:
 3. When the kernel reports it is done (`_set_running(False)`), `_norm(captured)` is compared with `_norm(expected)`.
 4. `same_output` first compares the `_norm` versions (strips trailing spaces from lines and blank lines at the start/end) and then versions where numbers are reduced to a canonical form (`_canon_nums`): `20` and `20.0` count as equal. The web uses the same rule (`LENIENT_NUMBERS`).
 5. No match → `_show_result(False)`: red "Netačno" and the expected output under the player's.
-6. On a match, if the task has hidden examples, the kernel gets a second program (`checks.program`). It uses the syntax tree (`ast`) to replace the first assignment of the starting variable, runs the code on every example and returns the outputs as JSON. The player does not see that output (`hidden`).
-7. `_judge(text)` compares the results. The first example that fails is shown: its data, what the code gave and what is expected. If the starting line with the data is missing, the message says which line to put back.
+6. On a match, if the task has hidden examples, the kernel gets a second program (`checks.program`). It uses the syntax tree (`ast`) to replace the first assignment of the starting variable (or the numbers from the task, for the `zamena` kind), runs the code on every example and returns the outputs as JSON. The player does not see that output (`hidden`).
+7. `_judge(text)` compares the results. The first example that fails is shown: its data, what the code gave and what is expected. If the starting line with the data is missing, the message says which line to put back. If the numbers from the task are not in the code, it says that the result has to be computed, not copied.
 8. When all pass → `_pass()`: green "Tačno" and NEXT, emit `solved`.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` opens the next level, or returns to the level list after level 12.
@@ -382,14 +383,14 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 4. `get_task(1,2)` returns the task "compute 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) to 4 decimals"; `TaskLab.load_task` sets `expected`.
 5. The player types `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` and clicks CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; the kernel prints; `_poll` collects `stream` messages into `captured`.
-7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)`; this task has no hidden examples → "Tačno", `solved` → `progress.mark(1,2)`, NEXT shown.
+7. The kernel reports `idle` → `_set_running(False)` → `same_output(captured, expected)`; then the hidden example: the same code with 3.5 instead of 2.5 must print 147.625 → "Tačno", `solved` → `progress.mark(1,2)`, NEXT shown.
 8. The badge on the floor plate becomes `2/12`.
 
 ---
 
 ## 11. Suggested presentation flow (10–15 minutes)
 
-**Numbers to know by heart:** 16 floors × 12 levels = **192 levels** (66 quiz questions + 126 coding tasks), 235 hidden examples on 105 tasks, **two versions** (desktop and web), current version **1.9**.
+**Numbers to know by heart:** 16 floors × 12 levels = **192 levels** (66 quiz questions + 126 coding tasks), 254 hidden examples on 124 tasks, **two versions** (desktop and web), current version **1.10**.
 
 | Time | What to show | What to say |
 |---|---|---|
@@ -400,7 +401,7 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 | 1 min | Section 12 (weaknesses) and `AUDIT` | What we verified (`verify_tasks.py`) and what remains (duplicated desktop/web logic) |
 
 **Before the presentation, check:**
-1. Levels 1–4 on floor 1 are solved, because levels unlock in order. Progress can be moved with the EXPORT and IMPORT suitcases. Do not show `print(result)` on level 2: that task has no hidden examples, so it would pass.
+1. Levels 1–4 on floor 1 are solved, because levels unlock in order. Progress can be moved with the EXPORT and IMPORT suitcases.
 2. The internet works: the web version loads Pyodide from a CDN, and Lectures open the book online.
 3. Open the web version and run one piece of code **beforehand**; the first load of Python takes a few seconds, NumPy/pandas longer still.
 4. If you show the Monty Python chat, enter a Gemini API key beforehand (ACCOUNT → GET KEY). In the web version do not close that tab, because closing it deletes the key. A saved key is not visible on the screen. Without a key the chat does not work, so then only mention it.
@@ -415,7 +416,7 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 The player's code runs in a separate process: it cannot crash the game, it can be interrupted (STOP) and restarted (RESET), and every run starts with no variables left over from the previous one.
 
 **How does the game know a task is solved?**
-It captures the kernel output (`stream` messages), normalises it (`_norm`) and compares it with the expected output. Then, on 105 tasks, it runs the same code on hidden examples (`checks.py`), so the result cannot just be copied. It does not check *how* the task was solved, only whether the results are right.
+It captures the kernel output (`stream` messages), normalises it (`_norm`) and compares it with the expected output. Then, on 124 tasks, it runs the same code on hidden examples (`checks.py`), so the result cannot just be copied. It does not check *how* the task was solved, only whether the results are right.
 
 **Why is data in one file while the web has `data.js`?**
 A single source of truth prevents inconsistencies. `build_web_data.py` produces `data.js` and removes the solutions.
@@ -439,7 +440,7 @@ The building, windows, suitcases and pets are not images but rectangles (`fillRe
 Qt's notification mechanism: an object emits a signal (`Signal`) and another object's slot (function) is attached with `.connect`. Screens do not know about each other; `PlayPage` wires them together.
 
 **What are hidden examples and why are they there?**
-They are extra inputs (`checks.py`) on which the player's code is run after the first output match. Without them `print(492)` would pass the task "compute n + nn + nnn for n = 4" (floor 1, level 6). Three kinds: `podaci` (replaces the starting variable), `poziv` (calls the player's function with other arguments), `stanje` (checks a state, e.g. what was drawn). Desktop and web use the same checker text. The 21 tasks with no data to replace, such as a plain expression, do not have them.
+They are extra inputs (`checks.py`) on which the player's code is run after the first output match. Without them `print(492)` would pass the task "compute n + nn + nnn for n = 4" (floor 1, level 6). Four kinds: `podaci` (replaces the starting variable), `poziv` (calls the player's function with other arguments), `stanje` (checks a state, e.g. what was drawn), `zamena` (replaces numbers in the code itself, e.g. 2.5 with 3.5, when the task is only an expression). Desktop and web use the same checker text. Only the two tasks where a given sentence has to be typed do not have them.
 
 **How does the Notebook work?**
 `cells.py`: cells share memory in one kernel (browser: one Worker) until RESET is pressed. Cells run in order from a queue; after an error the rest are not run. The cell code is saved in `lab.json`, and `EXPORT` makes an `.ipynb` that opens in Jupyter, Colab and VS Code.
@@ -451,10 +452,10 @@ Two safeguards: the STOP button, and `LIMIT`: after 5000 lines or 100,000 charac
 `progress.json` (desktop) or `localStorage` (web). The suitcases next to the door export progress to a file and import it back; the format is the same for desktop and web. Import only adds levels, it never removes any.
 
 **How do you know all the tasks are correct?**
-`verify_tasks.py` runs every solution and checks that it passes, that the starter code alone does not, that the solution passes the hidden examples while a bare `print` does not (on the 105 tasks that have them), that the quiz answers match the real output, and that `data.js` is up to date.
+`verify_tasks.py` runs every solution and checks that it passes, that the starter code alone does not, that the solution passes the hidden examples while a bare `print` does not (on the 124 tasks that have them), that the quiz answers match the real output, and that `data.js` is up to date.
 
 **What are the known weaknesses?**
-See `AUDIT.en.md`. Most findings are fixed; what remains is the duplicated desktop/web logic (partly eased by `verify_tasks.py`) and the fact that Pyodide in the browser has different library versions than the desktop, so the output may differ. The tasks without hidden examples (21) still pass if only the result is printed. Admitting them yourself is better than the committee finding them.
+See `AUDIT.en.md`. Most findings are fixed; what remains is the duplicated desktop/web logic (partly eased by `verify_tasks.py`) and the fact that Pyodide in the browser has different library versions than the desktop, so the output may differ. On the 19 tasks with only an expression or a model, CHECK needs the numbers from the task to be in the code, so it also rejects a correct solution that writes the same number differently, e.g. `5 / 2` instead of `2.5`; the message then says which number is missing. Admitting them yourself is better than the committee finding them.
 
 ---
 

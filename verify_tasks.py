@@ -94,6 +94,8 @@ def main():
                     cheat = passed(f"{t['starter']}\nprint({t['expected']!r})", tests)
                     if cheat is None or all(cheat):
                         bad.append(f"zadatak {floor}-{level}: prolazi i obican print(rezultat)")
+                elif (floor, level) not in checks.NO_CHECKS:
+                    bad.append(f"zadatak {floor}-{level}: nema skrivene primere")
                 if "plot" in t and any(run(t["plot"])):
                     bad.append(f"zadatak {floor}-{level}: crtez ispisuje gresku ili tekst")
             elif t["options"] is None:

@@ -144,15 +144,16 @@ CODE[sprat] = [ zadatak(tekst, pocetni, resenje, ocekivano), ... ] # 6 stavki, a
 
 Polja `cilj` i `linija` služe samo za `verify_tasks.py`: kažu da su ponuđeni odgovori izrazi, odnosno linije koda koje treba izvršiti.
 
-**Skriveni primeri – `checks.py`.** `CHECKS[(sprat, nivo)]` je lista primera, po uzoru na ćelije za proveru sa vežbi. Ima ih 235, na 105 od 126 zadataka. Tri vrste:
+**Skriveni primeri – `checks.py`.** `CHECKS[(sprat, nivo)]` je lista primera, po uzoru na ćelije za proveru sa vežbi. Ima ih 254, na 124 od 126 zadataka. Četiri vrste:
 
 | Vrsta | Šta radi |
 |---|---|
 | `podaci(n="274", ispis=...)` | početnoj promenljivoj `n` zameni vrednost i ponovo pusti ceo kod |
 | `poziv("kusur(1, 10000)", ispis=...)` | pusti kod, pa pozove funkciju igrača sa drugim argumentima |
 | `stanje(opis, izraz, ispis=...)` | pusti kod, pa izračuna izraz, npr. visine nacrtanih stubića |
+| `zamena((2.5, 3.5), ispis=...)` | svaki broj 2.5 u kodu igrača zameni sa 3.5 i ponovo pusti kod; koristi se kad zadatak nema početne podatke, nego samo izraz ili model |
 
-Bez primera je 21 zadatak u kome nema podataka koji bi se zamenili. `CHECKER` je Python kod koji izvršava primere. Isti tekst koriste desktop i web (preko `data.js`).
+Bez primera su samo zadaci 2-6 i 2-8 (`NO_CHECKS`), u kojima treba otkucati zadatu rečenicu. `CHECKER` je Python kod koji izvršava primere. Isti tekst koriste desktop i web (preko `data.js`).
 
 `get_task(floor, level)`:
 - sprat **sa** kvizom: neparan nivo → `QUIZ[floor][(level-1)//2]`, paran nivo → `CODE[floor][(level-1)//2]`
@@ -222,8 +223,8 @@ Klase:
 3. Kad kernel javi da je završio (`_set_running(False)`), poredi se `_norm(captured)` sa `_norm(expected)`.
 4. `same_output` prvo poredi `_norm` verzije (uklanja razmake na kraju linija i prazne linije na početku/kraju), a zatim i verzije u kojima su brojevi svedeni na kanonski oblik (`_canon_nums`): `20` i `20.0` se smatraju istim. Isto pravilo ima i web (`LENIENT_NUMBERS`).
 5. Ako se ispis ne poklapa → `_show_result(False)`: crveno „Netačno“ i traženi ispis ispod igračevog.
-6. Ako se poklapa, a zadatak ima skrivene primere, kernel dobija drugi program (`checks.program`). On sintaksnim stablom (`ast`) zameni prvu dodelu početne promenljive, pusti kod na svakom primeru i vrati ispise kao JSON. Igrač taj ispis ne vidi (`hidden`).
-7. `_judge(text)` poredi rezultate. Prvi primer koji ne prolazi se prikaže: koji su podaci, šta je dobijeno i šta se traži. Ako u kodu nema početnog reda sa podacima, piše koji red treba vratiti.
+6. Ako se poklapa, a zadatak ima skrivene primere, kernel dobija drugi program (`checks.program`). On sintaksnim stablom (`ast`) zameni prvu dodelu početne promenljive (ili brojeve iz zadatka, kod vrste `zamena`), pusti kod na svakom primeru i vrati ispise kao JSON. Igrač taj ispis ne vidi (`hidden`).
+7. `_judge(text)` poredi rezultate. Prvi primer koji ne prolazi se prikaže: koji su podaci, šta je dobijeno i šta se traži. Ako u kodu nema početnog reda sa podacima, piše koji red treba vratiti. Ako u kodu nema brojeva iz zadatka, piše da rezultat treba izračunati, a ne prepisati.
 8. Kad sve prođe → `_pass()`: zeleno „Tačno“ i NEXT, emituj `solved`.
 
 `PlayPage._solved` → `progress.mark(floor, level)`. `_next()` otvara sledeći nivo, ili vraća na listu nivoa posle 12.
@@ -382,14 +383,14 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 4. `get_task(1,2)` vraća zadatak „Izračunaj 2.5^4 - 3 / (1 + 1 / (5 - 2/3)) na 4 decimale“; `TaskLab.load_task` postavlja `expected`.
 5. Igrač upiše `print(round(2.5 ** 4 - 3 / (1 + 1 / (5 - 2 / 3)), 4))` i klikne CHECK.
 6. `check()` → `run()` → `kc.execute(...)`; kernel ispisuje; `_poll` skuplja `stream` poruke u `captured`.
-7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)`; ovaj zadatak nema skrivene primere → „Tačno“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
+7. Kernel javi `idle` → `_set_running(False)` → `same_output(captured, expected)`; zatim skriveni primer: isti kod sa 3.5 umesto 2.5 mora da ispiše 147.625 → „Tačno“, `solved` → `progress.mark(1,2)`, prikaz NEXT.
 8. Značka na tabli sprata postaje `2/12`.
 
 ---
 
 ## 11. Predlog toka prezentacije (10–15 minuta)
 
-**Brojke koje treba znati napamet:** 16 spratova × 12 nivoa = **192 nivoa** (66 kviz pitanja + 126 programerskih zadataka), 235 skrivenih primera na 105 zadataka, **dve verzije** (desktop i web), trenutna verzija **1.9**.
+**Brojke koje treba znati napamet:** 16 spratova × 12 nivoa = **192 nivoa** (66 kviz pitanja + 126 programerskih zadataka), 254 skrivena primera na 124 zadatka, **dve verzije** (desktop i web), trenutna verzija **1.10**.
 
 | Vreme | Šta se prikazuje | Šta se kaže |
 |---|---|---|
@@ -400,7 +401,7 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 | 1 min | Odeljak 12 (slabosti) i `AUDIT` | Šta smo proverili (`verify_tasks.py`) i šta je ostalo (duplirana logika desktop/web) |
 
 **Pre prezentacije proveri:**
-1. Na spratu 1 su rešeni nivoi 1–4, jer se nivoi otključavaju redom. Napredak može da se prenese koferima EXPORT i IMPORT. Nemoj da pokazuješ `print(rezultat)` na nivou 2: taj zadatak nema skrivene primere, pa bi prošao.
+1. Na spratu 1 su rešeni nivoi 1–4, jer se nivoi otključavaju redom. Napredak može da se prenese koferima EXPORT i IMPORT.
 2. Internet radi: web verzija učitava Pyodide sa CDN-a, a Lectures otvaraju knjigu sa interneta.
 3. Otvori web verziju i pokreni jedan kod **unapred**; prvo učitavanje Pythona traje nekoliko sekundi, a NumPy/pandas još duže.
 4. Ako pokazuješ Monty Python čet, unesi Gemini API ključ unapred (ACCOUNT → GET KEY). U web verziji ne zatvaraj taj tab, jer se ključ tada briše. Sačuvan ključ se ne vidi na ekranu. Bez ključa čet ne radi, pa ga onda samo pomeni.
@@ -415,7 +416,7 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 Kod igrača radi u odvojenom procesu: ne može da sruši igru, može da se prekine (STOP) i restartuje (RESET), a svako pokretanje kreće bez promenljivih iz prošlog.
 
 **Kako igra zna da je zadatak tačno rešen?**
-Hvata ispis kernela (`stream` poruke), normalizuje ga (`_norm`) i poredi sa očekivanim ispisom. Zatim na 105 zadataka isti kod pusti na skrivenim primerima (`checks.py`), pa rezultat ne može samo da se prepiše. Ne proverava *kako* je rešeno, samo da li su rezultati tačni.
+Hvata ispis kernela (`stream` poruke), normalizuje ga (`_norm`) i poredi sa očekivanim ispisom. Zatim na 124 zadatka isti kod pusti na skrivenim primerima (`checks.py`), pa rezultat ne može samo da se prepiše. Ne proverava *kako* je rešeno, samo da li su rezultati tačni.
 
 **Zašto su zadaci u jednom fajlu, a web ima `data.js`?**
 Jedan izvor istine sprečava neslaganje. `build_web_data.py` pravi `data.js` i izbacuje rešenja.
@@ -439,7 +440,7 @@ Zgrada, prozori, koferi i ljubimci nisu slike, nego pravougaonici (`fillRect`) u
 Qt mehanizam obaveštavanja: objekat emituje signal (`Signal`), a drugi slot (funkcija) je povezan sa `.connect`. Ekrani ne znaju jedni za druge; `PlayPage` ih spaja.
 
 **Šta su skriveni primeri i zašto postoje?**
-To su dodatni ulazi (`checks.py`) na kojima se igračev kod pusti posle prvog poklapanja ispisa. Bez njih bi `print(492)` prošlo zadatak „izračunaj n + nn + nnn za n = 4“ (sprat 1, nivo 6). Tri vrste: `podaci` (menja početnu promenljivu), `poziv` (poziva igračevu funkciju sa drugim argumentima), `stanje` (proverava stanje, npr. šta je nacrtano). Isti tekst proveravača koriste desktop i web. Nema ih 21 zadatak u kome nema podataka koji bi se zamenili, npr. čist izraz.
+To su dodatni ulazi (`checks.py`) na kojima se igračev kod pusti posle prvog poklapanja ispisa. Bez njih bi `print(492)` prošlo zadatak „izračunaj n + nn + nnn za n = 4“ (sprat 1, nivo 6). Četiri vrste: `podaci` (menja početnu promenljivu), `poziv` (poziva igračevu funkciju sa drugim argumentima), `stanje` (proverava stanje, npr. šta je nacrtano), `zamena` (menja brojeve u samom kodu, npr. 2.5 u 3.5, kad zadatak ima samo izraz). Isti tekst proveravača koriste desktop i web. Nemaju ih samo dva zadatka u kojima treba otkucati zadatu rečenicu.
 
 **Kako radi Notebook?**
 `cells.py`: ćelije dele memoriju u jednom kernelu (browser: jedan Worker) dok se ne pritisne RESET. Ćelije se izvršavaju redom iz reda čekanja; posle greške se ostale ne pokreću. Kod ćelija se čuva u `lab.json`, a `EXPORT` pravi `.ipynb` koji se otvara u Jupyteru, Colabu i VS Code-u.
@@ -451,10 +452,10 @@ Dva zaštitnika: dugme STOP, i `LIMIT`: posle 5000 redova ili 100 000 znakova is
 `progress.json` (desktop) odnosno `localStorage` (web). Koferi pored vrata izvoze napredak u fajl i uvoze ga nazad; format je isti za desktop i web. Uvoz samo dodaje nivoe, nikad ne briše.
 
 **Kako znate da su svi zadaci ispravni?**
-`verify_tasks.py` izvrši sva rešenja i proveri da prolaze, da početni kod sam ne prolazi, da rešenje prolazi skrivene primere a goli `print` ne (na 105 zadataka koji ih imaju), da kviz odgovori odgovaraju stvarnom ispisu i da je `data.js` ažuran.
+`verify_tasks.py` izvrši sva rešenja i proveri da prolaze, da početni kod sam ne prolazi, da rešenje prolazi skrivene primere a goli `print` ne (na 124 zadatka koji ih imaju), da kviz odgovori odgovaraju stvarnom ispisu i da je `data.js` ažuran.
 
 **Koje su poznate slabosti?**
-Pogledaj `AUDIT.sr.md`. Većina nalaza je popravljena; ostaje duplirana logika desktop/web (delimično ublažena proverom `verify_tasks.py`) i to što Pyodide u browseru ima druge verzije biblioteka od desktopa, pa je moguća razlika u ispisu. Zadaci bez skrivenih primera (21) i dalje prolaze ako se samo ispiše rezultat. Spremno priznati je bolje nego da komisija sama otkrije.
+Pogledaj `AUDIT.sr.md`. Većina nalaza je popravljena; ostaje duplirana logika desktop/web (delimično ublažena proverom `verify_tasks.py`) i to što Pyodide u browseru ima druge verzije biblioteka od desktopa, pa je moguća razlika u ispisu. Na 19 zadataka sa samim izrazom ili modelom CHECK traži da u kodu stoje brojevi iz zadatka, pa odbije i tačno rešenje u kome je isti broj zapisan drugačije, npr. `5 / 2` umesto `2.5`; poruka tada kaže koji broj nedostaje. Spremno priznati je bolje nego da komisija sama otkrije.
 
 ---
 

@@ -12,10 +12,11 @@ more than 5000 lines (or 100,000 characters) is stopped automatically, because i
 usually a loop that never ends.
 
 In the coding levels, **CHECK** runs your code and compares its output with the
-expected one. If they differ, the expected output is shown under yours. In 105 of the
+expected one. If they differ, the expected output is shown under yours. In 124 of the
 126 tasks it then tries your code on hidden examples (other values, other function
 arguments, or what was really drawn), so printing the result by hand is not enough. If one
-fails, you see which one. The other tasks have no input to change.
+fails, you see which one. If the task is only an expression, the numbers in your code are
+changed, so write them as they are in the task. The other two tasks ask you to type a given sentence.
 
 The switch at the top right of the Code Lab changes between **CODE LAB** and
 **NOTEBOOK**. The notebook has cells that share memory, as in Jupyter. Variables

@@ -6,8 +6,9 @@ print(rezultat) vise ne prolazi. Vrste primera:
 podaci(n="274", ispis=...)     pocetnoj promenljivoj n se zameni vrednost
 poziv("kusur(1, 10000)", ...)  funkcija igraca se pozove sa drugim argumentima
 stanje(opis, izraz, ...)       izraz posle koda igraca, npr. sta je stvarno nacrtano
+zamena((2.5, 3.5), ispis=...)  svaki broj 2.5 u kodu igraca se zameni sa 3.5 (zadaci bez pocetnih podataka)
 
-Nemaju ih zadaci bez podataka (cisti izrazi). CHECKER radi i na desktopu i na
+Nemaju ih samo zadaci iz NO_CHECKS, u kojima se otkucava zadata recenica. CHECKER radi i na desktopu i na
 webu (ide u data.js). verify_tasks.py proverava da resenje prolazi sve primere, a da pocetni
 kod sa print(rezultat) ne prolazi.
 """
@@ -49,6 +50,12 @@ def _one(code, test):
     except NameError:
         pass
     tree = ast.parse(code)
+    swap = dict(test.get("swap", []))
+    numbers = [n for n in ast.walk(tree) if isinstance(n, ast.Constant) and type(n.value) in (int, float) and n.value in swap]
+    if swap and not numbers:          # rezultat je prepisan, a ne izracunat
+        return {"out": "", "missing": [str(old) for old in swap]}
+    for node in numbers:
+        node.value = swap[node.value]
     data = _values(test.get("data", {}))
     missing = set(data)
     for node in tree.body:            # menja se samo prva dodela svake promenljive
@@ -114,12 +121,17 @@ def explain(test, result):
     """Sta pise igracu kad kod ne prodje primer (isto kao explainCheck u docs/app.js)."""
     if result.get("missing"):
         names = ", ".join(result["missing"])
+        if "swap" in test:
+            return ("Ispis je tačan, ali rezultat treba da izračunaš, a ne da ga prepišeš.\n"
+                    f"U kodu nema brojeva iz zadatka: {names}")
         return (f"Ispis je tačan, ali CHECK proba i druge podatke, a nema početnog reda za: {names}\n"
                 "Vrati taj red iz zadatka (npr. dugmetom BACK i ponovnim ulaskom), pa pritisni CHECK.")
     if "opis" in test:
         what = "Provereno: " + test["opis"]
     elif "call" in test:
         what = "Provereno: " + test["call"]
+    elif "swap" in test:
+        what = "Provereno sa drugim brojevima u tvom kodu:\n" + "\n".join(f"umesto {old} stoji {new}" for old, new in test["swap"])
     else:
         what = "Provereno sa:\n" + "\n".join(f"{k} = {v}" for k, v in test["data"].items())
     return f"Ispis za dati primer je tačan, ali za drugi primer nije.\n{what}\n\nTvoj rezultat:\n{result['out'].strip() or '(nema ispisa)'}"
@@ -137,7 +149,16 @@ def stanje(opis, izraz, ispis):
     return {"opis": opis, "call": izraz, "expected": ispis}
 
 
+def zamena(*brojevi, ispis):
+    return {"swap": [list(par) for par in brojevi], "expected": ispis}
+
+
+NO_CHECKS = {(2, 6), (2, 8)}   # igrac treba da otkuca zadatu recenicu, pa nema sta da se menja
+
 CHECKS = {
+    (1, 2): [
+        zamena((2.5, 3.5), ispis='147.625'),
+    ],
     (1, 4): [
         podaci(a='3', p='11', ispis='1 True'),
         podaci(a='5', p='13', ispis='1 True'),
@@ -157,6 +178,9 @@ CHECKS = {
         podaci(n='274', ispis='13 472'),
         podaci(n='905', ispis='14 509'),
         podaci(n='118', ispis='10 811'),
+    ],
+    (1, 12): [
+        zamena((9.1, 9.4), (87, 80), ispis='True\nFalse'),
     ],
     (2, 2): [
         podaci(s='"Statistika eksperimenti"', ispis='Statistika\neksperimenti\nStatistika-eksperimenti'),
@@ -249,6 +273,24 @@ CHECKS = {
         podaci(tekst='"Danas ucimo Pajton, sutra pisemo program."', ispis='danas-ucimo-pajton-sutra-pisemo-program\n6 program'),
         podaci(tekst='"Model je dobar. Podaci, nazalost, nisu."', ispis='model-je-dobar-podaci-nazalost-nisu\n6 nazalost'),
     ],
+    (6, 2): [
+        zamena((1103, 1203), ispis='2.8804462'),
+    ],
+    (6, 4): [
+        zamena((39, 40), (32, 33), ispis='18643560 True'),
+    ],
+    (6, 6): [
+        zamena((52, 50), ispis='307619'),
+    ],
+    (6, 8): [
+        zamena((1764, 1849), (35, 42), ispis='43 21'),
+    ],
+    (6, 10): [
+        zamena((2.5, 1.5), (3.45, 5.45), ispis='4.48 1.7'),
+    ],
+    (6, 12): [
+        zamena((7, 5), ispis='[2, 17, 23, 30, 34]'),
+    ],
     (7, 2): [
         podaci(sifrarnik='{"x": 1, "y": 2}', ispis="{1: 'x', 2: 'y'}"),
         podaci(sifrarnik='{"m": 30, "a": 9, "t": 12, "e": 50, "z": 3}', ispis="{30: 'm', 9: 'a', 12: 't', 50: 'e', 3: 'z'}"),
@@ -334,6 +376,9 @@ CHECKS = {
         podaci(oblacnost='[10, 20, 30, 40, 5]', prag='40', ispis='3'),
         podaci(oblacnost='[50, 50]', prag='50', ispis='0'),
     ],
+    (9, 12): [
+        zamena((0.0001, 0.001), ispis='1359'),
+    ],
     (10, 2): [
         poziv('[bool(je_prost(n)) for n in (1, 2, 3, 4)]', ispis='[False, True, True, False]'),
         poziv('[bool(je_prost(n)) for n in (91, 97, 121, 169, 199)]', ispis='[False, True, False, False, True]'),
@@ -399,6 +444,12 @@ CHECKS = {
         podaci(unosi='["5400", "5401", "abc", "0", "1"]', ispis='1\nGreska: unos\nGreska: unos\nGreska: nula\n5400'),
         podaci(unosi='["60", "-1", "10.5", ""]', ispis='90\nGreska: unos\nGreska: unos\nGreska: unos'),
     ],
+    (12, 1): [
+        zamena((20, 41), ispis='[ 1. 11. 21. 31. 41.]'),
+    ],
+    (12, 2): [
+        stanje('matrica M, niz a i njihov zbir', '[M.tolist(), a.tolist(), (M + a).tolist()]', ispis='[[[1, 2, 3], [4, 5, 6]], [1, 2, 3], [[2, 4, 6], [5, 7, 9]]]'),
+    ],
     (12, 3): [
         poziv('obrnuta_jedinicna(1)', ispis='[[1]]'),
         poziv('obrnuta_jedinicna(3)', ispis='[[0 0 1]\n [0 1 0]\n [1 0 0]]'),
@@ -428,9 +479,15 @@ CHECKS = {
         podaci(x='np.array([-999, 10.5, 11.5])', ispis='1\n[11.  10.5 11.5]'),
         podaci(x='np.array([20.0, 21.0, 22.0, -999, -999, -999])', ispis='3\n[20. 21. 22. 21. 21. 21.]'),
     ],
+    (12, 10): [
+        zamena((4, 9), ispis='3.0 1.5'),
+    ],
     (12, 11): [
         podaci(O='np.array([[6, 10, 7], [8, 10, 9], [10, 10, 8]])', ispis='[[-2.  0. -1.]\n [ 0.  0.  1.]\n [ 2.  0.  0.]]'),
         podaci(O='np.array([[5, 9, 6], [7, 5, 6], [9, 10, 9]])', ispis='[[-2.  1. -1.]\n [ 0. -3. -1.]\n [ 2.  2.  2.]]'),
+    ],
+    (12, 12): [
+        zamena((100, 110), ispis='36.0 38.0'),
     ],
     (13, 1): [
         stanje('x od, x do i najveće y na krivoj', '[round(float(v), 1) for v in (min(plt.gca().lines[0].get_xdata()), max(plt.gca().lines[0].get_xdata()), max(plt.gca().lines[0].get_ydata()))]', ispis='[-4.0, 4.0, 1.0]'),
@@ -559,6 +616,21 @@ CHECKS = {
     (15, 12): [
         stanje('igra() 6 puta, posle np.random.seed(5)', '(np.random.seed(5), [igra() for _ in range(6)])[1]', ispis='[0, 0, 100, 0, 0, 0]'),
     ],
+    (16, 1): [
+        zamena((60, 50), ispis='10.0 30.0'),
+    ],
+    (16, 2): [
+        zamena((18, 15), ispis='330.0'),
+    ],
+    (16, 3): [
+        zamena((15, 20), ispis='3.0'),
+    ],
+    (16, 4): [
+        zamena((40, 30), ispis='60.0 30.0 10.0'),
+    ],
+    (16, 5): [
+        zamena((250, 230), ispis='48189.2'),
+    ],
     (16, 6): [
         podaci(b='[230, 170, 1500, 250]', ispis='170.8 300.0 176.2 73.8'),
         podaci(b='[220, 160, 1500, 230]', ispis='154.2 300.0 161.3 68.8'),
@@ -582,5 +654,8 @@ CHECKS = {
     (16, 11): [
         podaci(dobit='[20, 5, 6, 7]', cena='[9, 3, 3, 4]', ispis="['A']"),
         podaci(dobit='[4, 9, 3, 8]', cena='[2, 6, 3, 4]', ispis="['B', 'D']"),
+    ],
+    (16, 12): [
+        zamena((0.09, 0.16), ispis='0.8 0.2'),
     ],
 }

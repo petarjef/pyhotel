@@ -658,10 +658,14 @@ function checkProgram(code, tests) {
   return `${libs}_check = {}\nexec(${JSON.stringify(window.HOTEL_DATA.checker)}, _check)\n_check['_all'](${JSON.stringify(data)})\n`;
 }
 function explainCheck(test, result) {
+  if (result.missing && test.swap)
+    return "Ispis je tačan, ali rezultat treba da izračunaš, a ne da ga prepišeš.\n" +
+      `U kodu nema brojeva iz zadatka: ${result.missing.join(", ")}`;
   if (result.missing)
     return `Ispis je tačan, ali CHECK proba i druge podatke, a nema početnog reda za: ${result.missing.join(", ")}\n` +
       "Vrati taj red iz zadatka (npr. dugmetom BACK i ponovnim ulaskom), pa pritisni CHECK.";
   const what = test.opis ? "Provereno: " + test.opis : test.call ? "Provereno: " + test.call
+    : test.swap ? "Provereno sa drugim brojevima u tvom kodu:\n" + test.swap.map(([a, b]) => `umesto ${a} stoji ${b}`).join("\n")
     : "Provereno sa:\n" + Object.entries(test.data).map(([k, v]) => `${k} = ${v}`).join("\n");
   return `Ispis za dati primer je tačan, ali za drugi primer nije.\n${what}\n\nTvoj rezultat:\n${result.out.trim() || "(nema ispisa)"}`;
 }
