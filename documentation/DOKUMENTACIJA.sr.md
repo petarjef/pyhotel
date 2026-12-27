@@ -88,27 +88,23 @@ Fajlovi koje aplikacija pravi u toku rada (nisu u repou, vidi `.gitignore`): `pr
 ### 4.1 Desktop
 
 ```
-                          main.py
-                  MainWindow (460×816)
-        ┌──────────────┬─────────┬───────────────┐
-        │ tab Lectures │ tab PLAY│ tab Help AI   │   ← QStackedWidget
-        └──────┬───────┴────┬────┴───────┬───────┘
-               │            │            │
-        lectures.py      play.py        ai.py
-        LecturesPage     PlayPage       ChatPage
-        (SECTIONS,       (QStackedWidget)  ├ ChatWidget (čet)
-         QWebEngine)       │               └ AccountPage (ključ, model)
-                           │
-      ┌──────────┬─────────┼──────────┬──────────┐
-      │ idx 0    │ idx 1   │ idx 2    │ idx 3    │
-   HotelPage  LevelsPage  QuizPage   TaskLab
-   (hotel.py) (12 dugmadi)(3 vrste)  (lab.py → CodeLab + CHECK)
-                                          │
-                                   Jupyter kernel
-                                   (poseban proces)
+main.py  →  MainWindow (460×816) sa QStackedWidget-om i 3 taba
+│
+├── tab Lectures  →  lectures.py: LecturesPage (SECTIONS, QWebEngineView)
+│
+├── tab PLAY      →  play.py: PlayPage (QStackedWidget sa 5 ekrana)
+│     ├── idx 0  HotelPage   (hotel.py)  hotel, klik na sprat
+│     ├── idx 1  LevelsPage  (play.py)   12 dugmadi nivoa
+│     ├── idx 2  QuizPage    (play.py)   kviz, 3 vrste odgovora
+│     ├── idx 3  TaskLab     (play.py)   Code Lab + CHECK  ──►  Jupyter kernel (poseban proces)
+│     └── idx 4  Notebook    (cells.py)  ćelije, svoj kernel
+│
+└── tab Help AI   →  ai.py: ChatPage
+      ├── ChatWidget   (čet)
+      └── AccountPage  (ključ, model)
 
-   tasks.py ──► podaci (FLOORS, QUIZ, CODE, get_task)
-   progress.py ─► progress.json
+tasks.py + checks.py  ──►  podaci (FLOORS, QUIZ, CODE, CHECKS, get_task)
+progress.py           ──►  progress.json
 ```
 
 `PlayPage` je **upravljač ekrana**: drži 5 ekrana u `QStackedWidget`‑u (peti, idx 4, je `Notebook` iz `cells.py`) i prebacuje se signalima (Qt *signal/slot* mehanizam).
@@ -116,11 +112,11 @@ Fajlovi koje aplikacija pravi u toku rada (nisu u repou, vidi `.gitignore`): `pr
 ### 4.2 Tok podataka (jedan izvor istine)
 
 ```
-tasks.py (FLOORS, QUIZ, CODE)   lectures.py (SECTIONS)
-        │                       │
-        ├── desktop ────────────┤  (direktno uvozi module)
-        │
-        └── build_web_data.py ──► docs/data.js ──► docs/app.js (web)
+tasks.py (FLOORS, QUIZ, CODE) + checks.py (CHECKS) + lectures.py (SECTIONS)
+│
+├── desktop:  uvozi module direktno
+│
+└── web:      build_web_data.py ──► docs/data.js ──► docs/app.js
               (izbacuje rešenja)
 ```
 
@@ -296,10 +292,10 @@ Klase:
 ## 7. Web verzija
 
 ### 7.1 `docs/index.html` + `style.css`
-Jedna stranica sa tri „taba“ (`#page-lectures`, `#page-play`, `#page-ai`), a unutar svakog više „pogleda“ (`.view`) od kojih je vidljiv samo jedan (`hidden` atribut). Pogledi PLAY: hotel, nivoi, kviz, lab. Ovo je isti raspored kao `QStackedWidget` u desktop verziji.
+Jedna stranica sa tri „taba“ (`#page-lectures`, `#page-play`, `#page-ai`), a unutar svakog više „pogleda“ (`.view`) od kojih je vidljiv samo jedan (`hidden` atribut). Pogledi PLAY: hotel, nivoi, kviz, lab, notebook. Ovo je isti raspored kao `QStackedWidget` u desktop verziji.
 
 ### 7.2 `docs/data.js`
-Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka sadrži `text, expected, starter` (i `plot` ako zadatak ima crtež) – **bez rešenja**.
+Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics, checks, checker }`. Kod zadataka sadrži `text, expected, starter` (i `plot` ako zadatak ima crtež) – **bez rešenja**.
 
 ### 7.3 `docs/app.js` – delovi redom
 | Deo | Šta radi |
@@ -391,7 +387,29 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 
 ---
 
-## 11. Pitanja koja komisija može da postavi (i odgovori)
+## 11. Predlog toka prezentacije (10–15 minuta)
+
+**Brojke koje treba znati napamet:** 16 spratova × 12 nivoa = **192 nivoa** (66 kviz pitanja + 126 programerskih zadataka), 235 skrivenih primera na 105 zadataka, **dve verzije** (desktop i web), trenutna verzija **1.9**.
+
+| Vreme | Šta se prikazuje | Šta se kaže |
+|---|---|---|
+| 1 min | Početni ekran (hotel) | Šta je projekat, za koji predmet, kome je namenjen; brojke odozgo |
+| 4 min | **Demo uživo** (web ili desktop) | Sprat 1: kviz na nivou 5 (odgovor `-6 11`), pa zadatak na nivou 6 (n + nn + nnn). Prvo namerno pogrešno rešenje: prikaže se traženi ispis. Zatim ostavi red `n = 4` i dodaj samo `print(492)`: ispis je tačan, ali ne prolazi skriveni primer `n = 7`. Pa tačno rešenje `print(n + 11 * n + 111 * n)` i NEXT. Na kraju Notebook i beskonačna petlja (`while True: print(1)`) koju igra sama zaustavi |
+| 3 min | Dijagrami iz odeljka 4 | Ekrani se ne zovu međusobno, samo emituju signale (`PlayPage` ih spaja). Jedan izvor istine: `tasks.py` → `build_web_data.py` → `data.js` |
+| 3 min | `lab.py` i `docs/pyworker.js` | Zašto Jupyter kernel (poseban proces, STOP i RESET), a u browseru Pyodide u Web Workeru (STOP ubija radnika) |
+| 1 min | Odeljak 12 (slabosti) i `AUDIT` | Šta smo proverili (`verify_tasks.py`) i šta je ostalo (duplirana logika desktop/web) |
+
+**Pre prezentacije proveri:**
+1. Na spratu 1 su rešeni nivoi 1–4, jer se nivoi otključavaju redom. Napredak može da se prenese koferima EXPORT i IMPORT. Nemoj da pokazuješ `print(rezultat)` na nivou 2: taj zadatak nema skrivene primere, pa bi prošao.
+2. Internet radi: web verzija učitava Pyodide sa CDN-a, a Lectures otvaraju knjigu sa interneta.
+3. Otvori web verziju i pokreni jedan kod **unapred**; prvo učitavanje Pythona traje nekoliko sekundi, a NumPy/pandas još duže.
+4. Ako pokazuješ Monty Python čet, unesi Gemini API ključ unapred (ACCOUNT → GET KEY). U web verziji ne zatvaraj taj tab, jer se ključ tada briše. Sačuvan ključ se ne vidi na ekranu. Bez ključa čet ne radi, pa ga onda samo pomeni.
+5. Desktop verzija: `python main.py` iz aktiviranog venv-a (`pip install -r requirements.txt`). Proveri da se otvara pre prezentacije.
+6. Pokreni `python verify_tasks.py`: mora da ispiše „SVE U REDU“.
+
+---
+
+## 12. Pitanja koja komisija može da postavi (i odgovori)
 
 **Zašto Jupyter kernel umesto `exec()`?**
 Kod igrača radi u odvojenom procesu: ne može da sruši igru, može da se prekine (STOP) i restartuje (RESET), a svako pokretanje kreće bez promenljivih iz prošlog.
@@ -420,12 +438,27 @@ Bez slika: sve su pravougaonici (`fillRect`) u petlji; sprat se crta od indeksa 
 **Šta je signal/slot?**
 Qt mehanizam obaveštavanja: objekat emituje signal (`Signal`), a drugi slot (funkcija) je povezan sa `.connect`. Ekrani ne znaju jedni za druge; `PlayPage` ih spaja.
 
+**Šta su skriveni primeri i zašto postoje?**
+To su dodatni ulazi (`checks.py`) na kojima se igračev kod pusti posle prvog poklapanja ispisa. Bez njih bi `print(492)` prošlo zadatak „izračunaj n + nn + nnn za n = 4“ (sprat 1, nivo 6). Tri vrste: `podaci` (menja početnu promenljivu), `poziv` (poziva igračevu funkciju sa drugim argumentima), `stanje` (proverava stanje, npr. šta je nacrtano). Isti tekst proveravača koriste desktop i web. Nema ih 21 zadatak u kome nema podataka koji bi se zamenili, npr. čist izraz.
+
+**Kako radi Notebook?**
+`cells.py`: ćelije dele memoriju u jednom kernelu (browser: jedan Worker) dok se ne pritisne RESET. Ćelije se izvršavaju redom iz reda čekanja; posle greške se ostale ne pokreću. Kod ćelija se čuva u `lab.json`, a `EXPORT` pravi `.ipynb` koji se otvara u Jupyteru, Colabu i VS Code-u.
+
+**Šta ako igrač napiše beskonačnu petlju?**
+Dva zaštitnika: dugme STOP, i `LIMIT`: posle 5000 redova ili 100 000 znakova ispisa program se sam prekida (isto i u browseru). Bez toga bi ispis zatrpao red poruka.
+
+**Kako se čuva napredak i može li da se prenese?**
+`progress.json` (desktop) odnosno `localStorage` (web). Koferi pored vrata izvoze napredak u fajl i uvoze ga nazad; format je isti za desktop i web. Uvoz samo dodaje nivoe, nikad ne briše.
+
+**Kako znate da su svi zadaci ispravni?**
+`verify_tasks.py` izvrši sva rešenja i proveri da prolaze, da početni kod sam ne prolazi, da rešenje prolazi skrivene primere a goli `print` ne (na 105 zadataka koji ih imaju), da kviz odgovori odgovaraju stvarnom ispisu i da je `data.js` ažuran.
+
 **Koje su poznate slabosti?**
-Pogledaj `AUDIT.sr.md`. Većina nalaza je popravljena; ostaje duplirana logika desktop/web, zajednički kernel između nivoa (namerno) i nepinovane verzije u Pyodide‑u. Spremno priznati je bolje nego da komisija sama otkrije.
+Pogledaj `AUDIT.sr.md`. Većina nalaza je popravljena; ostaje duplirana logika desktop/web (delimično ublažena proverom `verify_tasks.py`) i to što Pyodide u browseru ima druge verzije biblioteka od desktopa, pa je moguća razlika u ispisu. Zadaci bez skrivenih primera (21) i dalje prolaze ako se samo ispiše rezultat. Spremno priznati je bolje nego da komisija sama otkrije.
 
 ---
 
-## 12. Rečnik
+## 13. Rečnik
 
 - **Kernel** – odvojeni proces koji izvršava Python kod i vraća rezultate porukama.
 - **iopub / stdin** – Jupyter kanali: izlaz kernela / zahtevi za unos.

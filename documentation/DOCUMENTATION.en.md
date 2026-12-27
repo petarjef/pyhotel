@@ -88,27 +88,23 @@ Files created at run time (not in the repo, see `.gitignore`): `progress.json`, 
 ### 4.1 Desktop
 
 ```
-                          main.py
-                  MainWindow (460×816)
-        ┌──────────────┬─────────┬───────────────┐
-        │ tab Lectures │ tab PLAY│ tab Help AI   │   ← QStackedWidget
-        └──────┬───────┴────┬────┴───────┬───────┘
-               │            │            │
-        lectures.py      play.py        ai.py
-        LecturesPage     PlayPage       ChatPage
-        (SECTIONS,       (QStackedWidget)  ├ ChatWidget (chat)
-         QWebEngine)       │               └ AccountPage (key, model)
-                           │
-      ┌──────────┬─────────┼──────────┬──────────┐
-      │ idx 0    │ idx 1   │ idx 2    │ idx 3    │
-   HotelPage  LevelsPage  QuizPage   TaskLab
-   (hotel.py) (12 buttons)(3 kinds)  (lab.py → CodeLab + CHECK)
-                                          │
-                                   Jupyter kernel
-                                   (separate process)
+main.py  →  MainWindow (460×816) with a QStackedWidget and 3 tabs
+│
+├── tab Lectures  →  lectures.py: LecturesPage (SECTIONS, QWebEngineView)
+│
+├── tab PLAY      →  play.py: PlayPage (QStackedWidget with 5 screens)
+│     ├── idx 0  HotelPage   (hotel.py)  hotel, click a floor
+│     ├── idx 1  LevelsPage  (play.py)   12 level buttons
+│     ├── idx 2  QuizPage    (play.py)   quiz, 3 answer kinds
+│     ├── idx 3  TaskLab     (play.py)   Code Lab + CHECK  ──►  Jupyter kernel (separate process)
+│     └── idx 4  Notebook    (cells.py)  cells, its own kernel
+│
+└── tab Help AI   →  ai.py: ChatPage
+      ├── ChatWidget   (chat)
+      └── AccountPage  (key, model)
 
-   tasks.py ──► data (FLOORS, QUIZ, CODE, get_task)
-   progress.py ─► progress.json
+tasks.py + checks.py  ──►  data (FLOORS, QUIZ, CODE, CHECKS, get_task)
+progress.py           ──►  progress.json
 ```
 
 `PlayPage` is the **screen manager**: it holds 5 screens in a `QStackedWidget` (the fifth, idx 4, is `Notebook` from `cells.py`) and switches between them using signals (Qt *signal/slot* mechanism).
@@ -116,11 +112,11 @@ Files created at run time (not in the repo, see `.gitignore`): `progress.json`, 
 ### 4.2 Data flow (single source of truth)
 
 ```
-tasks.py (FLOORS, QUIZ, CODE)   lectures.py (SECTIONS)
-        │                       │
-        ├── desktop ────────────┤  (imports the modules directly)
-        │
-        └── build_web_data.py ──► docs/data.js ──► docs/app.js (web)
+tasks.py (FLOORS, QUIZ, CODE) + checks.py (CHECKS) + lectures.py (SECTIONS)
+│
+├── desktop:  imports the modules directly
+│
+└── web:      build_web_data.py ──► docs/data.js ──► docs/app.js
               (strips solutions)
 ```
 
@@ -296,10 +292,10 @@ Classes:
 ## 7. Web version
 
 ### 7.1 `docs/index.html` + `style.css`
-One page with three "tabs" (`#page-lectures`, `#page-play`, `#page-ai`); inside each there are several "views" (`.view`) and only one is visible (`hidden` attribute). PLAY views: hotel, levels, quiz, lab. This mirrors the `QStackedWidget` structure of the desktop version.
+One page with three "tabs" (`#page-lectures`, `#page-play`, `#page-ai`); inside each there are several "views" (`.view`) and only one is visible (`hidden` attribute). PLAY views: hotel, levels, quiz, lab, notebook. This mirrors the `QStackedWidget` structure of the desktop version.
 
 ### 7.2 `docs/data.js`
-Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries contain `text, expected, starter` (and `plot` if the task has a drawing) – **no solutions**.
+Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics, checks, checker }`. Task entries contain `text, expected, starter` (and `plot` if the task has a drawing) – **no solutions**.
 
 ### 7.3 `docs/app.js` – parts in order
 | Part | What it does |
@@ -391,7 +387,29 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 
 ---
 
-## 11. Questions the committee may ask (and answers)
+## 11. Suggested presentation flow (10–15 minutes)
+
+**Numbers to know by heart:** 16 floors × 12 levels = **192 levels** (66 quiz questions + 126 coding tasks), 235 hidden examples on 105 tasks, **two versions** (desktop and web), current version **1.9**.
+
+| Time | What to show | What to say |
+|---|---|---|
+| 1 min | Opening screen (the hotel) | What the project is, which course it is for, who it is for; the numbers above |
+| 4 min | **Live demo** (web or desktop) | Floor 1: the quiz on level 5 (answer `-6 11`), then the task on level 6 (n + nn + nnn). First a wrong solution on purpose: the expected output is shown. Then keep the line `n = 4` and add only `print(492)`: the output is right, but it fails the hidden example `n = 7`. Then the correct solution `print(n + 11 * n + 111 * n)` and NEXT. Finally the Notebook and an endless loop (`while True: print(1)`) that the game stops by itself |
+| 3 min | The diagrams from section 4 | Screens never call each other, they only emit signals (`PlayPage` wires them). Single source of truth: `tasks.py` → `build_web_data.py` → `data.js` |
+| 3 min | `lab.py` and `docs/pyworker.js` | Why a Jupyter kernel (separate process, STOP and RESET), and in the browser Pyodide in a Web Worker (STOP kills the worker) |
+| 1 min | Section 12 (weaknesses) and `AUDIT` | What we verified (`verify_tasks.py`) and what remains (duplicated desktop/web logic) |
+
+**Before the presentation, check:**
+1. Levels 1–4 on floor 1 are solved, because levels unlock in order. Progress can be moved with the EXPORT and IMPORT suitcases. Do not show `print(result)` on level 2: that task has no hidden examples, so it would pass.
+2. The internet works: the web version loads Pyodide from a CDN, and Lectures open the book online.
+3. Open the web version and run one piece of code **beforehand**; the first load of Python takes a few seconds, NumPy/pandas longer still.
+4. If you show the Monty Python chat, enter a Gemini API key beforehand (ACCOUNT → GET KEY). In the web version do not close that tab, because closing it deletes the key. A saved key is not visible on the screen. Without a key the chat does not work, so then only mention it.
+5. Desktop version: `python main.py` from an activated venv (`pip install -r requirements.txt`). Check that it opens before the presentation.
+6. Run `python verify_tasks.py`: it must print "SVE U REDU".
+
+---
+
+## 12. Questions the committee may ask (and answers)
 
 **Why a Jupyter kernel instead of `exec()`?**
 The player's code runs in a separate process: it cannot crash the game, it can be interrupted (STOP) and restarted (RESET), and every run starts with no variables left over from the previous one.
@@ -420,12 +438,27 @@ No images: everything is rectangles (`fillRect`) in a loop; the floor is drawn f
 **What is signal/slot?**
 Qt's notification mechanism: an object emits a signal (`Signal`) and another object's slot (function) is attached with `.connect`. Screens do not know about each other; `PlayPage` wires them together.
 
+**What are hidden examples and why are they there?**
+They are extra inputs (`checks.py`) on which the player's code is run after the first output match. Without them `print(492)` would pass the task "compute n + nn + nnn for n = 4" (floor 1, level 6). Three kinds: `podaci` (replaces the starting variable), `poziv` (calls the player's function with other arguments), `stanje` (checks a state, e.g. what was drawn). Desktop and web use the same checker text. The 21 tasks with no data to replace, such as a plain expression, do not have them.
+
+**How does the Notebook work?**
+`cells.py`: cells share memory in one kernel (browser: one Worker) until RESET is pressed. Cells run in order from a queue; after an error the rest are not run. The cell code is saved in `lab.json`, and `EXPORT` makes an `.ipynb` that opens in Jupyter, Colab and VS Code.
+
+**What if the player writes an endless loop?**
+Two safeguards: the STOP button, and `LIMIT`: after 5000 lines or 100,000 characters of output the program stops itself (the same in the browser). Without it the output would flood the message queue.
+
+**How is progress saved and can it be moved?**
+`progress.json` (desktop) or `localStorage` (web). The suitcases next to the door export progress to a file and import it back; the format is the same for desktop and web. Import only adds levels, it never removes any.
+
+**How do you know all the tasks are correct?**
+`verify_tasks.py` runs every solution and checks that it passes, that the starter code alone does not, that the solution passes the hidden examples while a bare `print` does not (on the 105 tasks that have them), that the quiz answers match the real output, and that `data.js` is up to date.
+
 **What are the known weaknesses?**
-See `AUDIT.en.md`. Most findings are fixed; what remains is the duplicated desktop/web logic, the shared kernel between levels (intentional) and unpinned versions inside Pyodide. Admitting them yourself is better than the committee finding them.
+See `AUDIT.en.md`. Most findings are fixed; what remains is the duplicated desktop/web logic (partly eased by `verify_tasks.py`) and the fact that Pyodide in the browser has different library versions than the desktop, so the output may differ. The tasks without hidden examples (21) still pass if only the result is printed. Admitting them yourself is better than the committee finding them.
 
 ---
 
-## 12. Glossary
+## 13. Glossary
 
 - **Kernel** – a separate process that executes Python code and returns results as messages.
 - **iopub / stdin** – Jupyter channels: kernel output / input requests.
