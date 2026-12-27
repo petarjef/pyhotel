@@ -685,10 +685,10 @@ const lab = (() => {
       else if (m.t === "status") status.textContent = hidden === null ? m.s : "Proveravam na drugim primerima...";
       else if (m.t === "ready") { workerReady = true; status.textContent = "Python je spreman."; }
       else if (m.t === "figs") m.figs.forEach((b64) => { const im = new Image(); im.src = "data:image/png;base64," + b64; $("labImgs").appendChild(im); });
-      else if (m.t === "fatal") { write("Python nije mogao da se ucita: " + m.s + "\n"); workerReady = false; setRunning(false); }
+      else if (m.t === "fatal") { write("Python nije mogao da se učita: " + m.s + "\n"); workerReady = false; setRunning(false); }
       else if (m.t === "done") finish();
     };
-    worker.onerror = (e) => { write("[greska u radniku: " + (e.message || "nepoznata") + "]\n"); setRunning(false); };
+    worker.onerror = (e) => { write("[greška u radniku: " + (e.message || "nepoznata") + "]\n"); setRunning(false); };
   }
   const buffer = outBuffer();
   function write(s) {
@@ -836,7 +836,7 @@ const notebook = (() => {
       if (m.t === "status") status.textContent = m.s;
       else if (m.t === "ready") status.textContent = "Python je spreman.";
       else if (m.t === "fatal") {
-        const s = "Python nije mogao da se ucita: " + m.s;
+        const s = "Python nije mogao da se učita: " + m.s;
         status.textContent = s;
         if (active) { buffer.flush(); active.out.append(s); active.count.textContent = "[ ]"; }
         active = null; dropQueue(); buttons();
@@ -994,7 +994,20 @@ const chat = (() => {
   const log = $("chatLog"), input = $("chatInput");
   let history = store.get("pyhotel.chat", []);     // [{role:"me"|"assistant", content}]
   let busy = false;
-  const settings = () => ({ key: "", model: DEFAULT_MODEL, ...store.get("pyhotel.ai", {}) });
+  // Kljuc je u sessionStorage (nestaje sa tabom), a u localStorage samo ako igrac to oznaci.
+  // Ne u IndexedDB: do nje bi mogao da dodje i kod igraca iz pyworker.js.
+  const TAB_KEY = "pyhotel.ai.key";
+  let tabKey = "";
+  try { tabKey = sessionStorage.getItem(TAB_KEY) || ""; } catch { /* privatni mod */ }
+  const settings = () => {
+    const s = { key: "", model: DEFAULT_MODEL, ...store.get("pyhotel.ai", {}) };
+    return { key: tabKey || s.key, model: s.model, remembered: !!s.key };
+  };
+  function saveSettings(key, model, remember) {
+    tabKey = remember ? "" : key;
+    try { tabKey ? sessionStorage.setItem(TAB_KEY, tabKey) : sessionStorage.removeItem(TAB_KEY); } catch { /* ostaje u promenljivoj */ }
+    store.set("pyhotel.ai", remember && key ? { key, model } : { model });
+  }
 
   function bubble(role, html) {
     const d = document.createElement("div"); d.className = "msg " + role;
@@ -1010,7 +1023,7 @@ const chat = (() => {
 
   async function send(text) {
     const s = settings();
-    if (!s.key) return bubble("err", "Nema API kljuca. Pritisni ACCOUNT i nalepi kljuc.");
+    if (!s.key) return bubble("err", "Nema API ključa. Pritisni ACCOUNT i nalepi ključ.");
     busy = true; $("chatSend").disabled = true;
     history.push({ role: "me", content: text });
     bubble("me", fmt(text));
@@ -1047,8 +1060,8 @@ const chat = (() => {
     } catch (ex) {
       history.pop();   // izbaci pitanje koje nije dobilo odgovor
       const c = ex && ex.status;
-      let msg = "Greska: " + ((ex && ex.message) || "mreza ili CORS");
-      if (c === 400 || c === 401 || c === 403) msg = "Kljuc nije ispravan ili nema pristup (moguce je i da besplatan nivo nije dostupan u tvom regionu).";
+      let msg = "Greška: " + ((ex && ex.message) || "mreža ili CORS").replaceAll(s.key, "***");   // kljuc ne sme na ekran
+      if (c === 400 || c === 401 || c === 403) msg = "Ključ nije ispravan ili nema pristup (moguće je i da besplatan nivo nije dostupan u tvom regionu).";
       else if (c === 404) msg = `Model '${s.model}' ne postoji. Promeni ime modela u ACCOUNT.`;
       else if (c === 429) msg = "Dostigao si besplatni limit. Probaj kasnije.";
       target.parentElement.className = "msg err"; target.textContent = msg;
@@ -1064,15 +1077,21 @@ const chat = (() => {
     input.value = ""; send(t);
   });
   $("aiClear").onclick = () => { if (busy) return; history = []; store.set("pyhotel.chat", []); render(); };
-  $("aiAccount").onclick = () => {
-    const s = settings(); $("accKey").value = s.key; $("accModel").value = s.model; $("accStatus").textContent = "";
-    showView("ai", "v-account");
-  };
+  // sacuvan kljuc se ne upisuje u polje, vidi se samo da postoji
+  function showAccount(status) {
+    const s = settings();
+    $("accKey").value = ""; $("accKey").placeholder = s.key ? "Sačuvan. Nalepi nov da ga zameniš." : "";
+    $("accRemember").checked = s.remembered; $("accDelete").hidden = !s.key;
+    $("accModel").value = s.model; $("accStatus").textContent = status;
+  }
+  $("aiAccount").onclick = () => { showAccount(""); showView("ai", "v-account"); };
   $("accBack").onclick = () => { showView("ai", "v-chat"); render(); };
   $("accSave").onclick = () => {
-    store.set("pyhotel.ai", { key: $("accKey").value.trim(), model: $("accModel").value.trim() || DEFAULT_MODEL });
-    $("accStatus").textContent = "Sacuvano.";
+    const key = $("accKey").value.trim() || settings().key;   // prazno polje ostavlja stari kljuc
+    saveSettings(key, $("accModel").value.trim() || DEFAULT_MODEL, $("accRemember").checked);
+    showAccount("Sačuvano.");
   };
+  $("accDelete").onclick = () => { saveSettings("", settings().model, false); showAccount("Ključ je obrisan iz ovog browsera."); };
   render();
 })();
 

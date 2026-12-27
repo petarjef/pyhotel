@@ -88,8 +88,10 @@ CSV files can be up to 20 MB. They are stored in your browser and never leave it
 Open **Help AI**, press **ACCOUNT**, then **GET KEY** to create a free Gemini
 API key at Google AI Studio, and paste it in. The free tier has usage limits
 and may not be available in every region. The key is stored only on your
-computer: in `settings.json` in the desktop version, which is not part of this
-repository, and in the browser's storage in the web version.
+computer and sent only to Google. The Windows version keeps it encrypted with your
+Windows account in `settings.json`, which is not part of this repository. The web
+version forgets it when you close the tab, unless you tick the box to remember it in
+that browser. **DELETE KEY** removes it.
 
 ## Course material
 

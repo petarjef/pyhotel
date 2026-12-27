@@ -26,8 +26,8 @@
           <button type="button" id="cover">
             <img src="assets/python_logo.png" alt="">
             <span class="c1">PYTHON</span>
-            <span class="c2">Poslovno odlucivanje i masinsko ucenje</span>
-            <span class="c3">Azdejkovic<br><br>Radojicic<br><br>Stamenkovic</span>
+            <span class="c2">Poslovno odlučivanje i mašinsko učenje</span>
+            <span class="c3">Azdejković<br><br>Radojičić<br><br>Stamenković</span>
           </button>
           <p class="hint">CLICK TO OPEN</p>
         </div>
@@ -158,14 +158,16 @@
         <div class="scroll pad">
           <button class="ybtn" id="accBack">&lt; BACK</button>
           <h2 class="big">ACCOUNT</h2>
-          <p class="note">Monty Python koristi Google Gemini sa tvojim besplatnim API kljucem. Kljuc se cuva samo u ovom browseru (localStorage) i salje se direktno Google-u. Na tudjem racunaru ga ne unosi.</p>
-          <label class="flabel" for="accKey">API kljuc</label>
+          <p class="note">Monty Python koristi Google Gemini sa tvojim besplatnim API ključem. Ključ se šalje samo Google-u. Briše se kad zatvoriš tab, osim ako označiš da se zapamti. Na tuđem računaru to ne označavaj.</p>
+          <label class="flabel" for="accKey">API ključ</label>
           <input id="accKey" type="password" autocomplete="off" spellcheck="false">
+          <label class="remember"><input id="accRemember" type="checkbox"> Zapamti ključ u ovom browseru</label>
           <label class="flabel" for="accModel">Model</label>
           <input id="accModel" autocomplete="off" spellcheck="false">
           <div class="row">
             <a class="ybtn" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">GET KEY</a>
             <button class="ybtn" id="accSave">SAVE</button>
+            <button class="ybtn" id="accDelete">DELETE KEY</button>
           </div>
           <p id="accStatus" class="note"></p>
         </div>

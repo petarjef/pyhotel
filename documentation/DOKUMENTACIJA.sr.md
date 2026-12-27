@@ -40,7 +40,7 @@ Postoje **dve verzije** iste igre:
 | **Pyodide 0.27.2** | web lab | CPython kompajliran u WebAssembly – pravi Python direktno u browseru, bez servera |
 | **Web Worker** | web lab | Pyodide radi u zasebnoj niti pa dugačak kod ne zamrzava stranicu i **STOP** može da je ugasi |
 | **Canvas 2D** | web | Isto piksel-art crtanje kao `QPainter` u desktop verziji |
-| **localStorage** | web | Čuvanje progresa, koda, API ključa i istorije četa u browseru |
+| **localStorage** | web | Čuvanje progresa, koda i istorije četa u browseru; API ključa samo ako korisnik to označi |
 | **IndexedDB** | web | Čuvanje dodatih CSV fajlova u browseru |
 | **Inno Setup** | instaler | Pravi `PythonHotel_Setup.exe` za Windows |
 | **Font Press Start 2P** | oba | Retro piksel izgled |
@@ -275,7 +275,7 @@ Klase:
 
 ### 6.6 `ai.py` – AI tutor „Monty Python“
 
-- **Podešavanja**: `settings.json` (`key`, `model`); ako ključa nema, uzima se promenljiva okruženja `GEMINI_API_KEY`. Podrazumevani model `gemini-3.1-flash-lite`.
+- **Podešavanja**: `settings.json` (`protected` – šifrovan ključ, `model`); ako ključa nema, uzima se promenljiva okruženja `GEMINI_API_KEY`. Podrazumevani model `gemini-3.1-flash-lite`.
 - **`SYSTEM`** je sistemska instrukcija: odgovara samo o Pythonu i temama kursa, kratko, na jeziku korisnika (podrazumevano srpski latinica), prvo savet pa rešenje.
 - **`Worker(QThread)`**: mrežni poziv radi u zasebnoj niti da se prozor ne zamrzne. Emituje `chunk(str)` za svaki deo odgovora (*streaming*) i `failed(str)` pri grešci. Greške se prevode u poruke: 400/401/403 neispravan ključ, 404 model ne postoji, 429 dostignut limit.
 - **`ChatWidget`**:
@@ -283,8 +283,8 @@ Klase:
   - `send()` dodaje poruku, pokreće `Worker`; `_on_chunk` nadovezuje tekst, a iscrtavanje je ograničeno na najviše jednom u 80 ms (`render_timer`), da dugi razgovori ne usporavaju; `_on_fail` prikazuje grešku i izbacuje pitanje iz istorije; `_on_done` čuva odgovor u `chat_history.json`.
   - `render()` pravi HTML za `QTextBrowser`.
 - **`fmt(text)`**: pretvara Markdown‑sličan tekst u HTML koji Qt razume. Blok koda otvara/zatvara samo linija koja **počinje** sa ```, a nezatvoren blok (stream u toku) prikazuje se kao kod do kraja. Običan tekst: `html.escape`, `**bold**`, `` `kod` ``. `html.escape` sprečava ubacivanje HTML‑a iz odgovora.
-- **`AccountPage`**: unos ključa (maskiran) i modela, dugme GET KEY otvara Google AI Studio.
-- Ključ je u običnom tekstu u `settings.json` (lokalno, nije u repou). `save_settings` vraća `False` ako upis ne uspe, pa ACCOUNT prikazuje poruku.
+- **`AccountPage`**: unos ključa (maskiran) i modela, dugme GET KEY otvara Google AI Studio, a DELETE KEY briše ključ. Sačuvan ključ se ne vraća u polje, samo piše da postoji.
+- Ključ se na Windows‑u šifruje preko DPAPI (`CryptProtectData`), pa ga drugi Windows nalog ili drugi računar ne može pročitati; na drugim sistemima fajl može da čita samo vlasnik. Nešifrovan ključ iz starije verzije se šifruje pri prvom čitanju. Kernel ne dobija `GEMINI_API_KEY`, a ključ se briše iz poruka o grešci. `save_settings` vraća `False` ako upis ne uspe, pa ACCOUNT prikazuje poruku.
 
 ### 6.7 `lectures.py`
 - `SECTIONS`: lista (naziv grupe, [(fajl, naslov), …]); koristi se samo za ovaj tab.
@@ -333,7 +333,7 @@ Generisan: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Kod zadataka s
 Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `done`, `fatal`.
 
 ### 7.5 Čet u web verziji
-`fetch` ka `generativelanguage.googleapis.com/.../streamGenerateContent?alt=sse` sa zaglavljem `x-goog-api-key` (ključ nije u URL‑u). Odgovor stiže kao tok linija `data: {...}`; parsiraju se po linijama i tekst se dodaje u balon. Ključ i istorija su u `localStorage` (ključ se šalje samo Google‑u).
+`fetch` ka `generativelanguage.googleapis.com/.../streamGenerateContent?alt=sse` sa zaglavljem `x-goog-api-key` (ključ nije u URL‑u). Odgovor stiže kao tok linija `data: {...}`; parsiraju se po linijama i tekst se dodaje u balon. Istorija je u `localStorage`. Ključ je u `sessionStorage` i nestaje kad se tab zatvori, a u `localStorage` ide samo ako korisnik označi da se zapamti. Šalje se samo Google‑u. Python kod radi u Workeru, koji ne vidi nijedno od ta dva skladišta.
 
 ---
 
@@ -351,7 +351,7 @@ Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `d
 | Progres | `progress.json` | `localStorage` |
 | Kod iz laba i notebook‑a | `lab.json` | `localStorage` |
 | CSV fajlovi | `files/` | IndexedDB |
-| Ključ AI | `settings.json` | `localStorage` |
+| Ključ AI | `settings.json`, šifrovan (DPAPI) | `sessionStorage`, ili `localStorage` ako se zapamti |
 | Podaci | `tasks.py` direktno | `data.js` (generisan) |
 
 ---
@@ -361,7 +361,7 @@ Poruke Worker ↔ stranica (`postMessage`): `status`, `ready`, `out`, `figs`, `d
 1. **Izmena zadataka** → `python build_web_data.py` → komituj `docs/data.js`.
 2. **Web**: GitHub Pages servira fasciklu `docs/` (`.nojekyll` isključuje Jekyll obradu).
 3. **Windows instaler**:
-   - `python make_release.py` kopira u `release/app` samo ono što igra treba (kod, `assets/`, `requirements.txt`); izuzima `docs/`, `documentation/`, lične JSON fajlove, alate. Odbija da radi ako nema `requirements.txt`.
+   - `python make_release.py` kopira u `release/app` samo ono što igra treba (kod, `assets/`, `requirements.txt`); izuzima `docs/`, `documentation/`, lične JSON fajlove, alate. Odbija da radi ako nema `requirements.txt` ili ako u nekom fajlu nađe API ključ.
    - Inno Setup kompajlira `installer.iss`: instalira u `%LOCALAPPDATA%\PythonHotel` (bez admin prava), traži Python 3.12–3.14 u registru, a ako ga nema, **skida Python 3.12.10**; pravi `.venv`, radi `pip install -r requirements.txt`; pravi prečice koje pokreću `pythonw.exe main.py`.
 
 ### Provera zadataka
@@ -409,7 +409,7 @@ Mrežni poziv traje; u glavnoj niti bi zamrzao prozor. Worker emituje signale (`
 Pyodide je jednonitni WebAssembly koji se ne može prekinuti spolja; jedini način je gašenje Workera.
 
 **Gde je API ključ i da li je bezbedan?**
-Samo kod korisnika (`settings.json` / `localStorage`), šalje se isključivo Googleu. Nije enkriptovan na disku; nije u repou (`.gitignore`).
+Samo kod korisnika, šalje se isključivo Googleu. Nije u repou, na sajtu ni u instaleru. Na Windows‑u je šifrovan za Windows nalog korisnika; to ne štiti od programa koji radi pod istim nalogom. U browseru se briše kad se tab zatvori, a ako korisnik označi da se zapamti, stoji nešifrovan u `localStorage`.
 
 **Šta znači `UNLOCK_ALL = True`?**
 Namerno: svi spratovi su otvoreni, ali su **nivoi unutar sprata** i dalje redom.

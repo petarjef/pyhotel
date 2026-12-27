@@ -231,4 +231,6 @@ h2.big { font-size: 16px; }
 }
 #chatInput { flex: 1; width: auto; min-width: 0; }
 .flabel { display: block; color: var(--yellow); font-size: 11px; margin: 14px 0 6px; }
+.remember { display: flex; align-items: center; gap: 8px; margin-top: 10px; color: #fff; font-size: 10px; line-height: 1.6; cursor: pointer; }
+.remember input { width: 18px; height: 18px; flex: none; accent-color: var(--yellow); }
 .row { display: flex; gap: 8px; margin-top: 16px; }

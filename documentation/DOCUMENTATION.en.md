@@ -40,7 +40,7 @@ There are **two versions** of the same game:
 | **Pyodide 0.27.2** | web lab | CPython compiled to WebAssembly – real Python in the browser, no server |
 | **Web Worker** | web lab | Pyodide runs in its own thread, so long code does not freeze the page and **STOP** can kill it |
 | **Canvas 2D** | web | Same pixel-art drawing as `QPainter` on desktop |
-| **localStorage** | web | Stores progress, code, API key and chat history in the browser |
+| **localStorage** | web | Stores progress, code and chat history in the browser; the API key only if the user chooses so |
 | **IndexedDB** | web | Stores the added CSV files in the browser |
 | **Inno Setup** | installer | Builds `PythonHotel_Setup.exe` for Windows |
 | **Press Start 2P font** | both | Retro pixel look |
@@ -275,7 +275,7 @@ Classes:
 
 ### 6.6 `ai.py` – the "Monty Python" AI tutor
 
-- **Settings**: `settings.json` (`key`, `model`); if there is no key, the `GEMINI_API_KEY` environment variable is used. Default model `gemini-3.1-flash-lite`.
+- **Settings**: `settings.json` (`protected` – the encrypted key, `model`); if there is no key, the `GEMINI_API_KEY` environment variable is used. Default model `gemini-3.1-flash-lite`.
 - **`SYSTEM`** is the system instruction: answer only about Python and course topics, briefly, in the user's language (Serbian Latin by default), hint first and solution later.
 - **`Worker(QThread)`**: the network call runs in its own thread so the window does not freeze. It emits `chunk(str)` for each piece of the answer (*streaming*) and `failed(str)` on error. Errors are translated: 400/401/403 invalid key, 404 model not found, 429 limit reached.
 - **`ChatWidget`**:
@@ -283,8 +283,8 @@ Classes:
   - `send()` appends the message and starts the `Worker`; `_on_chunk` appends text, and rendering is limited to at most once per 80 ms (`render_timer`) so long conversations stay fast; `_on_fail` shows the error and removes the question from history; `_on_done` saves the answer to `chat_history.json`.
   - `render()` builds HTML for the `QTextBrowser`.
 - **`fmt(text)`**: converts Markdown-like text to HTML that Qt understands. A code block is opened/closed only by a line that **starts** with ```; an unclosed block (stream in progress) is shown as code to the end. Plain text: `html.escape`, `**bold**`, `` `code` ``. `html.escape` prevents HTML injection from answers.
-- **`AccountPage`**: key (masked) and model input; GET KEY opens Google AI Studio.
-- The key is stored in plain text in `settings.json` (local, not in the repo). `save_settings` returns `False` if writing fails, and ACCOUNT shows a message.
+- **`AccountPage`**: key (masked) and model input; GET KEY opens Google AI Studio and DELETE KEY removes the key. A saved key is never put back in the field, the page only says that there is one.
+- On Windows the key is encrypted with DPAPI (`CryptProtectData`), so another Windows account or another computer cannot read it; on other systems only the owner can read the file. A plain-text key from an older version is encrypted the first time it is read. The kernel does not get `GEMINI_API_KEY`, and the key is removed from error messages. `save_settings` returns `False` if writing fails, and ACCOUNT shows a message.
 
 ### 6.7 `lectures.py`
 - `SECTIONS`: list of (group name, [(file, title), …]); used only by this tab.
@@ -333,7 +333,7 @@ Generated: `window.HOTEL_DATA = { lessons, quiz, code, topics }`. Task entries c
 Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `done`, `fatal`.
 
 ### 7.5 Chat in the web version
-`fetch` to `generativelanguage.googleapis.com/.../streamGenerateContent?alt=sse` with the `x-goog-api-key` header (the key is not in the URL). The answer arrives as a stream of `data: {...}` lines; they are parsed line by line and the text is appended to the bubble. Key and history are in `localStorage` (the key is sent only to Google).
+`fetch` to `generativelanguage.googleapis.com/.../streamGenerateContent?alt=sse` with the `x-goog-api-key` header (the key is not in the URL). The answer arrives as a stream of `data: {...}` lines; they are parsed line by line and the text is appended to the bubble. History is in `localStorage`. The key is in `sessionStorage` and disappears when the tab is closed; it goes to `localStorage` only if the user ticks the box to remember it. It is sent only to Google. Python code runs in a Worker, which cannot see either storage.
 
 ---
 
@@ -351,7 +351,7 @@ Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `don
 | Progress | `progress.json` | `localStorage` |
 | Lab and notebook code | `lab.json` | `localStorage` |
 | CSV files | `files/` | IndexedDB |
-| AI key | `settings.json` | `localStorage` |
+| AI key | `settings.json`, encrypted (DPAPI) | `sessionStorage`, or `localStorage` if remembered |
 | Data | `tasks.py` directly | `data.js` (generated) |
 
 ---
@@ -361,7 +361,7 @@ Worker ↔ page messages (`postMessage`): `status`, `ready`, `out`, `figs`, `don
 1. **Changing tasks** → `python build_web_data.py` → commit `docs/data.js`.
 2. **Web**: GitHub Pages serves the `docs/` folder (`.nojekyll` disables Jekyll processing).
 3. **Windows installer**:
-   - `python make_release.py` copies only what the game needs to `release/app` (code, `assets/`, `requirements.txt`); it excludes `docs/`, `documentation/`, personal JSON files and tools. It refuses to run if `requirements.txt` is missing.
+   - `python make_release.py` copies only what the game needs to `release/app` (code, `assets/`, `requirements.txt`); it excludes `docs/`, `documentation/`, personal JSON files and tools. It refuses to run if `requirements.txt` is missing or if it finds an API key in a file.
    - Inno Setup compiles `installer.iss`: installs to `%LOCALAPPDATA%\PythonHotel` (no admin rights), looks for Python 3.12–3.14 in the registry and, if missing, **downloads Python 3.12.10**; creates `.venv`, runs `pip install -r requirements.txt`; creates shortcuts launching `pythonw.exe main.py`.
 
 ### Verifying tasks
@@ -409,7 +409,7 @@ The network call takes time; on the main thread it would freeze the window. The 
 Pyodide is single-threaded WebAssembly that cannot be interrupted from outside; the only way is to kill the Worker.
 
 **Where is the API key and is it safe?**
-Only on the user's machine (`settings.json` / `localStorage`), sent only to Google. It is not encrypted on disk; it is not in the repo (`.gitignore`).
+Only on the user's machine, sent only to Google. It is not in the repo, on the site or in the installer. On Windows it is encrypted for the user's Windows account; that does not protect it from a program running under the same account. In the browser it is deleted when the tab is closed; if the user chooses to remember it, it stays unencrypted in `localStorage`.
 
 **What does `UNLOCK_ALL = True` mean?**
 Intentional: all floors are open, but **levels within a floor** still go in order.

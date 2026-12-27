@@ -833,7 +833,7 @@ print(radna)''',
                 r'''[[4200, 'Petrovic'], [300, 'Maric'], [50, 'TEST']]
 [[4200, 'Petrovic'], [5300, 'Maric'], [1200, 'Nikolic']]'''),
         # izvor: DZ02
-        zadatak("Od teksta napravi listu reci: mala slova, bez tačaka i zareza. U prvom redu ispiši reči spojene crticom, a u drugom broj reči i najdužu reč (max sa parametrom key).",
+        zadatak("Od teksta napravi listu reči: mala slova, bez tačaka i zareza. U prvom redu ispiši reči spojene crticom, a u drugom broj reči i najdužu reč (max sa parametrom key).",
                 r'''tekst = "Simulacija meri rizik. Optimizacija trazi najbolje resenje, a podaci odlucuju."
 ''',
                 r'''tekst = "Simulacija meri rizik. Optimizacija trazi najbolje resenje, a podaci odlucuju."
@@ -2328,10 +2328,10 @@ print(*[round(float(v), 1) for v in r.x])''',
         zadatak(r'''Torba donosi 220, a novčanik 60 dolara. Torba traži 1.5 h krojenja, 0.9 h šivenja i 5 stopa kože, a novčanik 0.5 h, 0.3 h i 1.5 stopa. Na raspolaganju je 220 h krojenja, 160 h šivenja i 1500 stopa kože. Prekovremeni sat krojenja košta 18, a šivenja 12 dolara, ukupno najviše 250 sati. Mora se napraviti bar 150 torbi i 300 novčanika.
 Postavi model i ispiši najveći profit na 1 decimalu.''',
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 ''',
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]
@@ -2341,14 +2341,14 @@ print(round(-r.fun, 1))''',
         # izvor: Priprema OI
         zadatak("Isti model kao u prethodnom nivou, sada sa postavljenim podacima. Reši ga i u jednom redu ispiši optimalan broj torbi, novčanika i prekovremenih sati za krojenje i šivenje, na 1 decimalu.",
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]
 b = [220, 160, 1500, 250]
 ''',
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]
@@ -2359,14 +2359,14 @@ print(*[round(float(v), 1) for v in r.x])''',
         # izvor: Priprema OI
         zadatak("Dualna cena: za koliko raste najveći profit ako se ukupan broj prekovremenih sati poveća sa 250 na 251? Reši oba modela i ispiši razliku na 1 decimalu.",
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]
 b = [220, 160, 1500, 250]
 ''',
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]
@@ -2378,7 +2378,7 @@ print(round(r1.fun - r2.fun, 1))''',
         # izvor: Priprema OI
         zadatak("Usko grlo: ograničenje je iskorišćeno do kraja kada mu je slack jednak 0. Reši model i ispiši listu imena ograničenja kojima je slack približno 0 (manji od 0.001).",
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]
@@ -2386,7 +2386,7 @@ b = [220, 160, 1500, 250]
 imena = ["krojenje", "sivenje", "koza", "prekovremeni"]
 ''',
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]
@@ -2398,14 +2398,14 @@ print([i for i, s in zip(imena, r.slack) if s < 0.001])''',
         # izvor: Priprema OI
         zadatak("Broj torbi i novčanika mora da bude ceo broj, a prekovremeni sati ne moraju. Dodaj parametar integrality i ispiši najveći profit na 1 decimalu. Zašto ne može da bude veći nego bez tog uslova?",
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]
 b = [220, 160, 1500, 250]
 ''',
                 r'''from scipy.optimize import linprog
-# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)
+# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)
 c = [-220, -60, 18, 12]
 A = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]
 gr = [(150, None), (300, None), (0, None), (0, None)]

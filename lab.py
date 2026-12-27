@@ -11,6 +11,7 @@ CodeLab koristi i TaskLab u play.py (dodaje dugme CHECK).
 import base64
 import html
 import queue
+import os
 import re
 from urllib.parse import quote, unquote
 
@@ -459,9 +460,11 @@ class CodeLab(QWidget):
         if self.kc:
             return True
         try:
+            # kod igraca ne treba da vidi API kljuc iz okruzenja
+            env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "GOOGLE_API_KEY")}
             where = storage.folder()   # CSV fajlovi se citaju samo po imenu
             self.km, self.kc = start_new_kernel(
-                kernel_name="python3", startup_timeout=60, extra_arguments=KERNEL_ARGS,
+                kernel_name="python3", startup_timeout=60, extra_arguments=KERNEL_ARGS, env=env,
                 **({"cwd": str(where)} if where else {}))
         except Exception as ex:
             self.out.setPlainText(
@@ -523,7 +526,7 @@ class CodeLab(QWidget):
             self.kc.wait_for_ready(timeout=60)
             self.kc.execute(SET_LIMIT, silent=True)
         except Exception as ex:
-            self.out.setPlainText(f"Restart failed: {ex}\nPokusavam ponovo da pokrenem kernel...")
+            self.out.setPlainText(f"Restart failed: {ex}\nPokušavam ponovo da pokrenem kernel...")
             self.shutdown()
             self.ensure_kernel()
             return

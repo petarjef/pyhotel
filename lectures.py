@@ -29,35 +29,35 @@ SECTIONS = [
     ]),
     ("Osnove Pajtona", [
         ("OI_25_01_Osnove.html", "Osnove programiranja"),
-        ("OI_25_02_Python_instalacija.html", "Pajton okruzenje"),
+        ("OI_25_02_Python_instalacija.html", "Pajton okruženje"),
         ("OI_25_03_Elementi_Pajtona.html", "Osnovni elementi jezika"),
-        ("OI_25_04_logicke_input.html", "Logicke promenljive"),
+        ("OI_25_04_logicke_input.html", "Logičke promenljive"),
         ("OI_25_05_stringovi.html", "Stringovi"),
         ("OI_25_06_liste_uvod.html", "Liste"),
-        ("OI_25_07_stringovi_liste_napredno.html", "Jos o stringovima i listama"),
+        ("OI_25_07_stringovi_liste_napredno.html", "Još o stringovima i listama"),
         ("OI_25_08_moduli.html", "Moduli"),
-        ("OI_25_09_torke_skupovi_recnici.html", "Torke, skupovi i recnici"),
+        ("OI_25_09_torke_skupovi_recnici.html", "Torke, skupovi i rečnici"),
         ("OI_25_10_naredbe_grananja.html", "Naredbe grananja"),
         ("OI_25_11_petlje.html", "Petlje"),
         ("OI_25_12_funkcije.html", "Funkcije"),
         ("OI_25_14_rad_sa_datotekama.html", "Rad sa datotekama"),
-        ("OI_25_15_upravljanje_greskama.html", "Upravljanje greskama"),
+        ("OI_25_15_upravljanje_greskama.html", "Upravljanje greškama"),
         ("OI_25_16_klase.html", "Klase"),
         ("OI_26_01_Regularni_izrazi.html", "Regularni izrazi"),
     ]),
-    ("Poslovno odlucivanje", [
+    ("Poslovno odlučivanje", [
         ("OI_25_17_NumPy.html", "Uvod u NumPy"),
         ("OI_25_18_Matplotlib.html", "Matplotlib"),
         ("OI_25_19_Simulacije.html", "Monte Karlo simulacije"),
         ("OI_25_20_Pandas.html", "Pandas"),
         ("OI_25_21_SciPy.html", "Optimizacija: SciPy"),
     ]),
-    ("Masinsko ucenje", [
+    ("Mašinsko učenje", [
         ("ML_25_01_Uvod_1.html", "Uvod"),
-        ("ML_25_02_Nadgledano_ucenje.html", "Nadgledano ucenje"),
+        ("ML_25_02_Nadgledano_ucenje.html", "Nadgledano učenje"),
         ("ML_25_03_Naivni_Bajes.html", "Naivni Bajesovi klasifikatori"),
-        ("ML_25_04_KNN.html", "K najblizih suseda"),
-        ("ML_25_05_Stabla_odlucivanja.html", "Stabla odlucivanja"),
+        ("ML_25_04_KNN.html", "K najbližih suseda"),
+        ("ML_25_05_Stabla_odlucivanja.html", "Stabla odlučivanja"),
         ("ML_25_06_Ansambl_metode.html", "Ansambl metode"),
     ]),
 ]
@@ -120,8 +120,8 @@ class BookCover(QPushButton):
         lay.addLayout(row)
 
         for text, name in [
-            (" Poslovno odlucivanje i masinsko ucenje", "c2"),
-            ("Azdejkovic\n\nRadojicic\n\nStamenkovic", "c3"),
+            (" Poslovno odlučivanje i mašinsko učenje", "c2"),
+            ("Azdejković\n\nRadojičić\n\nStamenković", "c3"),
         ]:
             label = QLabel(text)
             label.setObjectName(name)

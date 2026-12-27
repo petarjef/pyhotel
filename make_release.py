@@ -4,6 +4,7 @@ Pokretanje iz korena repoa:  python make_release.py
 Kopira samo ono sto igra treba za rad (kod, assets/, requirements.txt).
 Knjiga se ne pakuje (cita se online), web verzija (docs/) i dokumentacija takodje ne.
 """
+import re
 import shutil
 from pathlib import Path
 
@@ -34,6 +35,8 @@ for p in sorted(ROOT.rglob("*")):
         continue
     if rel.name in EXCLUDE_FILES or rel.suffix in EXCLUDE_SUFFIX:
         continue
+    if re.search(rb"AIza[\w-]{35}|AQ\.[\w-]{20,}", p.read_bytes()):
+        raise SystemExit(f"GRESKA: u fajlu {rel} je API kljuc. Izbrisi ga pre pravljenja instalera.")
     dest = OUT / rel
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(p, dest)

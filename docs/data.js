@@ -987,7 +987,7 @@ window.HOTEL_DATA = {
     "starter": "import copy\ndokazi = [[4200, \"Petrovic\"], [300, \"Maric\"], [50, \"TEST\"]]\n"
    },
    {
-    "text": "Od teksta napravi listu reci: mala slova, bez tačaka i zareza. U prvom redu ispiši reči spojene crticom, a u drugom broj reči i najdužu reč (max sa parametrom key).",
+    "text": "Od teksta napravi listu reči: mala slova, bez tačaka i zareza. U prvom redu ispiši reči spojene crticom, a u drugom broj reči i najdužu reč (max sa parametrom key).",
     "expected": "simulacija-meri-rizik-optimizacija-trazi-najbolje-resenje-a-podaci-odlucuju\n10 optimizacija",
     "starter": "tekst = \"Simulacija meri rizik. Optimizacija trazi najbolje resenje, a podaci odlucuju.\"\n"
    }
@@ -1459,27 +1459,27 @@ window.HOTEL_DATA = {
    {
     "text": "Torba donosi 220, a novčanik 60 dolara. Torba traži 1.5 h krojenja, 0.9 h šivenja i 5 stopa kože, a novčanik 0.5 h, 0.3 h i 1.5 stopa. Na raspolaganju je 220 h krojenja, 160 h šivenja i 1500 stopa kože. Prekovremeni sat krojenja košta 18, a šivenja 12 dolara, ukupno najviše 250 sati. Mora se napraviti bar 150 torbi i 300 novčanika.\nPostavi model i ispiši najveći profit na 1 decimalu.",
     "expected": "49707.5",
-    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)\n"
+    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)\n"
    },
    {
     "text": "Isti model kao u prethodnom nivou, sada sa postavljenim podacima. Reši ga i u jednom redu ispiši optimalan broj torbi, novčanika i prekovremenih sati za krojenje i šivenje, na 1 decimalu.",
     "expected": "162.5 300.0 173.8 76.2",
-    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)\nc = [-220, -60, 18, 12]\nA = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]\ngr = [(150, None), (300, None), (0, None), (0, None)]\nb = [220, 160, 1500, 250]\n"
+    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)\nc = [-220, -60, 18, 12]\nA = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]\ngr = [(150, None), (300, None), (0, None), (0, None)]\nb = [220, 160, 1500, 250]\n"
    },
    {
     "text": "Dualna cena: za koliko raste najveći profit ako se ukupan broj prekovremenih sati poveća sa 250 na 251? Reši oba modela i ispiši razliku na 1 decimalu.",
     "expected": "75.9",
-    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)\nc = [-220, -60, 18, 12]\nA = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]\ngr = [(150, None), (300, None), (0, None), (0, None)]\nb = [220, 160, 1500, 250]\n"
+    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)\nc = [-220, -60, 18, 12]\nA = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]\ngr = [(150, None), (300, None), (0, None), (0, None)]\nb = [220, 160, 1500, 250]\n"
    },
    {
     "text": "Usko grlo: ograničenje je iskorišćeno do kraja kada mu je slack jednak 0. Reši model i ispiši listu imena ograničenja kojima je slack približno 0 (manji od 0.001).",
     "expected": "['krojenje', 'sivenje', 'prekovremeni']",
-    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)\nc = [-220, -60, 18, 12]\nA = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]\ngr = [(150, None), (300, None), (0, None), (0, None)]\nb = [220, 160, 1500, 250]\nimena = [\"krojenje\", \"sivenje\", \"koza\", \"prekovremeni\"]\n"
+    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)\nc = [-220, -60, 18, 12]\nA = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]\ngr = [(150, None), (300, None), (0, None), (0, None)]\nb = [220, 160, 1500, 250]\nimena = [\"krojenje\", \"sivenje\", \"koza\", \"prekovremeni\"]\n"
    },
    {
     "text": "Broj torbi i novčanika mora da bude ceo broj, a prekovremeni sati ne moraju. Dodaj parametar integrality i ispiši najveći profit na 1 decimalu. Zašto ne može da bude veći nego bez tog uslova?",
     "expected": "49663.8",
-    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novcanici, z1 i z2 prekovremeni sati (krojenje, sivenje)\nc = [-220, -60, 18, 12]\nA = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]\ngr = [(150, None), (300, None), (0, None), (0, None)]\nb = [220, 160, 1500, 250]\n"
+    "starter": "from scipy.optimize import linprog\n# x1 torbe, x2 novčanici, z1 i z2 prekovremeni sati (krojenje, šivenje)\nc = [-220, -60, 18, 12]\nA = [[1.5, 0.5, -1, 0], [0.9, 0.3, 0, -1], [5, 1.5, 0, 0], [0, 0, 1, 1]]\ngr = [(150, None), (300, None), (0, None), (0, None)]\nb = [220, 160, 1500, 250]\n"
    },
    {
     "text": "Transportni problem: skladišta S1 i S2 imaju 80 i 70 jedinica, a prodavnice traže tačno 50, 60 i 40. Troškovi po jedinici su u matrici T (red je skladište). Promenljive poređaj kao x11, x12, x13, x21, x22, x23 i ispiši najmanji ukupan trošak na 1 decimalu.",
@@ -1517,7 +1517,7 @@ window.HOTEL_DATA = {
     },
     {
      "file": "OI_25_02_Python_instalacija.html",
-     "title": "Pajton okruzenje"
+     "title": "Pajton okruženje"
     },
     {
      "file": "OI_25_03_Elementi_Pajtona.html",
@@ -1525,7 +1525,7 @@ window.HOTEL_DATA = {
     },
     {
      "file": "OI_25_04_logicke_input.html",
-     "title": "Logicke promenljive"
+     "title": "Logičke promenljive"
     },
     {
      "file": "OI_25_05_stringovi.html",
@@ -1537,7 +1537,7 @@ window.HOTEL_DATA = {
     },
     {
      "file": "OI_25_07_stringovi_liste_napredno.html",
-     "title": "Jos o stringovima i listama"
+     "title": "Još o stringovima i listama"
     },
     {
      "file": "OI_25_08_moduli.html",
@@ -1545,7 +1545,7 @@ window.HOTEL_DATA = {
     },
     {
      "file": "OI_25_09_torke_skupovi_recnici.html",
-     "title": "Torke, skupovi i recnici"
+     "title": "Torke, skupovi i rečnici"
     },
     {
      "file": "OI_25_10_naredbe_grananja.html",
@@ -1565,7 +1565,7 @@ window.HOTEL_DATA = {
     },
     {
      "file": "OI_25_15_upravljanje_greskama.html",
-     "title": "Upravljanje greskama"
+     "title": "Upravljanje greškama"
     },
     {
      "file": "OI_25_16_klase.html",
@@ -1578,7 +1578,7 @@ window.HOTEL_DATA = {
    ]
   },
   {
-   "title": "Poslovno odlucivanje",
+   "title": "Poslovno odlučivanje",
    "items": [
     {
      "file": "OI_25_17_NumPy.html",
@@ -1603,7 +1603,7 @@ window.HOTEL_DATA = {
    ]
   },
   {
-   "title": "Masinsko ucenje",
+   "title": "Mašinsko učenje",
    "items": [
     {
      "file": "ML_25_01_Uvod_1.html",
@@ -1611,7 +1611,7 @@ window.HOTEL_DATA = {
     },
     {
      "file": "ML_25_02_Nadgledano_ucenje.html",
-     "title": "Nadgledano ucenje"
+     "title": "Nadgledano učenje"
     },
     {
      "file": "ML_25_03_Naivni_Bajes.html",
@@ -1619,11 +1619,11 @@ window.HOTEL_DATA = {
     },
     {
      "file": "ML_25_04_KNN.html",
-     "title": "K najblizih suseda"
+     "title": "K najbližih suseda"
     },
     {
      "file": "ML_25_05_Stabla_odlucivanja.html",
-     "title": "Stabla odlucivanja"
+     "title": "Stabla odlučivanja"
     },
     {
      "file": "ML_25_06_Ansambl_metode.html",

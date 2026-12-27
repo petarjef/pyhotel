@@ -1,14 +1,17 @@
 """Tab Help AI: cet sa AI tutorom Monty Python preko Google Gemini.
 
 Mrezni poziv radi u zasebnoj niti (Worker) da prozor ne bi zamrzao, a odgovor stize
-u delovima (streaming). Kljuc i model su u settings.json, istorija u chat_history.json
+u delovima (streaming). Kljuc (sifrovan) i model su u settings.json, istorija u chat_history.json
 (oba su lokalna i nisu u repozitorijumu).
 """
 
+import base64
+import ctypes
 import html
 import json
 import os
 import re
+import sys
 from pathlib import Path
 
 from PySide6.QtCore import QThread, QTimer, QUrl, Qt, Signal
@@ -62,22 +65,63 @@ PRE = ('style="background-color:#101826; color:#9be28f; font-family:Consolas;'
 
 
 # ---------------- podesavanja ----------------
-def load_settings():
-    """Cita kljuc i model: prvo promenljiva okruzenja GEMINI_API_KEY, pa settings.json."""
-    s = {"key": os.environ.get("GEMINI_API_KEY", ""), "model": DEFAULT_MODEL}
+class _Blob(ctypes.Structure):       # DATA_BLOB
+    _fields_ = [("size", ctypes.c_uint32), ("data", ctypes.c_void_p)]
+
+
+def _dpapi(name, data):
+    """CryptProtectData ili CryptUnprotectData: Windows sifruje bajtove kljucem ovog Windows naloga,
+    pa ih drugi nalog ili drugi racunar ne moze procitati. OSError ako ne uspe.
+    """
+    call = getattr(ctypes.WinDLL("crypt32"), name)
+    call.argtypes = [ctypes.POINTER(_Blob), *[ctypes.c_void_p] * 4, ctypes.c_uint32, ctypes.POINTER(_Blob)]
+    free = ctypes.WinDLL("kernel32").LocalFree
+    free.argtypes, free.restype = [ctypes.c_void_p], ctypes.c_void_p
+    source = ctypes.create_string_buffer(data, len(data))
+    blob, out = _Blob(len(data), ctypes.addressof(source)), _Blob()
+    if not call(blob, None, None, None, None, 1, out):    # 1: bez prozora sa pitanjem
+        raise OSError(name)
+    try:
+        return ctypes.string_at(out.data, out.size)
+    finally:
+        free(out.data)
+
+
+def saved_settings():
+    """Kljuc i model iz settings.json. Nesifrovan kljuc iz starije verzije se odmah sifruje."""
+    s = {"key": "", "model": DEFAULT_MODEL}
     try:
         saved = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
-        s["key"] = saved.get("key", s["key"])
-        s["model"] = saved.get("model", s["model"]) or DEFAULT_MODEL
-    except (OSError, ValueError, AttributeError):
-        pass  # nema fajla ili je ostecen: koriste se podrazumevane vrednosti
+        s["model"] = saved.get("model") or DEFAULT_MODEL
+        if saved.get("protected"):
+            s["key"] = _dpapi("CryptUnprotectData", base64.b64decode(saved["protected"])).decode()
+        elif saved.get("key"):
+            s["key"] = saved["key"]
+            if sys.platform == "win32":
+                save_settings(s)
+    except (OSError, ValueError, AttributeError, TypeError):
+        pass  # nema fajla, ostecen je ili je sifrovan na drugom nalogu: kljuc se unosi ponovo
+    return s
+
+
+def load_settings():
+    """Kljuc i model za razgovor; ako kljuc nije sacuvan, uzima se promenljiva okruzenja GEMINI_API_KEY."""
+    s = saved_settings()
+    s["key"] = s["key"] or os.environ.get("GEMINI_API_KEY", "")
     return s
 
 
 def save_settings(s):
-    """Vraca True ako je upis uspeo."""
+    """Upisuje model i kljuc (na Windows-u sifrovan, drugde citljiv samo vlasniku). True ako je uspelo."""
+    data = {"model": s["model"]}
     try:
-        SETTINGS_FILE.write_text(json.dumps(s, indent=2), encoding="utf-8")
+        if s["key"] and sys.platform == "win32":
+            data["protected"] = base64.b64encode(_dpapi("CryptProtectData", s["key"].encode())).decode()
+        elif s["key"]:
+            data["key"] = s["key"]
+            SETTINGS_FILE.touch(mode=0o600)
+            SETTINGS_FILE.chmod(0o600)
+        SETTINGS_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
         return True
     except OSError:
         return False
@@ -177,7 +221,7 @@ class Worker(QThread):
         razumljive ucenicima (neispravan kljuc, nepostojeci model, ogranicenje).
         """
         if not self.key:
-            self.failed.emit("Nema API kljuca. Pritisni ACCOUNT i nalepi kljuc.")
+            self.failed.emit("Nema API ključa. Pritisni ACCOUNT i nalepi ključ.")
             return
         try:
             # biblioteka se uvozi tek ovde, da igra radi i kad google-genai nije instaliran
@@ -205,14 +249,14 @@ class Worker(QThread):
         except Exception as ex:
             code = getattr(ex, "code", None)
             if code in (400, 401, 403):
-                msg = ("Kljuc nije ispravan ili nema pristup (moguce je i da besplatan "
+                msg = ("Ključ nije ispravan ili nema pristup (moguće je i da besplatan "
                        "nivo nije dostupan u tvom regionu).")
             elif code == 404:
                 msg = f"Model '{self.model}' ne postoji. Promeni ime modela u ACCOUNT."
             elif code == 429:
                 msg = "Dostigao si besplatni limit. Probaj kasnije."
             else:
-                msg = f"{type(ex).__name__}: {ex}"
+                msg = f"{type(ex).__name__}: {ex}".replace(self.key, "***")   # kljuc ne sme na ekran
             self.failed.emit(msg)
 
 
@@ -366,7 +410,7 @@ class AccountPage(QWidget):
     cancelled = Signal()
 
     def __init__(self):
-        """Gradi polja (kljuc je maskiran) i dugmad."""
+        """Gradi polja i dugmad. Sacuvan kljuc se ne upisuje u polje, vidi se samo da postoji."""
         super().__init__()
         self.setObjectName("chat")
         self.setAttribute(Qt.WA_StyledBackground, True)
@@ -385,8 +429,9 @@ class AccountPage(QWidget):
 
         note = QLabel(spaced(
             "Monty Python koristi Google Gemini. Pritisni GET KEY, prijavi se "
-            "Google nalogom, napravi besplatan API kljuc i nalepi ga ovde. "
-            "Besplatan nivo ima ogranicenja i ne mora biti dostupan u svim regionima."
+            "Google nalogom, napravi besplatan API ključ i nalepi ga ovde. "
+            "Ključ se čuva šifrovan na ovom računaru i šalje se samo Google-u. "
+            "Besplatan nivo ima ograničenja i ne mora biti dostupan u svim regionima."
         ))
         note.setObjectName("anote")
         note.setWordWrap(True)
@@ -396,7 +441,7 @@ class AccountPage(QWidget):
         get_key.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(KEY_URL)))
         lay.addWidget(get_key, 0, Qt.AlignLeft)
 
-        k = QLabel("API kljuc")
+        k = QLabel("API ključ")
         k.setObjectName("flabel")
         self.key = QLineEdit()
         self.key.setObjectName("cin")
@@ -409,8 +454,8 @@ class AccountPage(QWidget):
             lay.addWidget(w)
 
         hint = QLabel(spaced(
-            "Ako dobijes poruku da model ne postoji, u AI Studiju pogledaj "
-            "aktuelno ime modela i upisi ga ovde."
+            "Ako dobiješ poruku da model ne postoji, u AI Studiju pogledaj "
+            "aktuelno ime modela i upiši ga ovde."
         ))
         hint.setObjectName("anote")
         hint.setWordWrap(True)
@@ -418,7 +463,13 @@ class AccountPage(QWidget):
 
         save = make_button("SAVE")
         save.clicked.connect(self._save)
-        lay.addWidget(save, 0, Qt.AlignLeft)
+        self.delete = make_button("DELETE KEY")
+        self.delete.clicked.connect(self._delete)
+        row = QHBoxLayout()
+        row.addWidget(save)
+        row.addWidget(self.delete)
+        row.addStretch(1)
+        lay.addLayout(row)
 
         self.status = QLabel("")
         self.status.setObjectName("status")
@@ -426,20 +477,33 @@ class AccountPage(QWidget):
         lay.addStretch(1)
 
     def reload(self):
-        """Puni polja trenutno sacuvanim vrednostima."""
-        s = load_settings()
-        self.key.setText(s["key"])
+        """Upisuje sacuvan model; za kljuc samo pise da li je sacuvan."""
+        s = saved_settings()
+        self.key.clear()
+        self.key.setPlaceholderText("Sačuvan. Nalepi nov da ga zameniš." if s["key"] else "")
+        self.delete.setVisible(bool(s["key"]))
         self.model.setText(s["model"])
         self.status.setText("")
 
     def _save(self):
-        """Cuva podesavanja; ako upis ne uspe, javlja gresku umesto da se vrati na cet."""
-        ok = save_settings({"key": self.key.text().strip(),
+        """Cuva podesavanja; prazno polje ostavlja stari kljuc. Ako upis ne uspe, javlja gresku
+        umesto da se vrati na cet.
+        """
+        ok = save_settings({"key": self.key.text().strip() or saved_settings()["key"],
                             "model": self.model.text().strip() or DEFAULT_MODEL})
         if ok:
+            self.key.clear()
             self.saved.emit()
         else:
-            self.status.setText("Podesavanja nije moguce sacuvati (nema prava pisanja).")
+            self.status.setText("Podešavanja nije moguće sačuvati (nema prava pisanja).")
+
+    def _delete(self):
+        """DELETE KEY: brise kljuc, a model ostaje."""
+        if save_settings({"key": "", "model": saved_settings()["model"]}):
+            self.reload()
+            self.status.setText("Ključ je obrisan sa ovog računara.")
+        else:
+            self.status.setText("Podešavanja nije moguće sačuvati (nema prava pisanja).")
 
 
 class ChatPage(QStackedWidget):

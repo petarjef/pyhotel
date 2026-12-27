@@ -101,7 +101,7 @@ def __grab_figs():
 `;
 
 async function init() {
-  postMessage({ t: "status", s: "Ucitavam Python (prvi put traje par sekundi)..." });
+  postMessage({ t: "status", s: "Učitavam Python (prvi put traje par sekundi)..." });
   py = await loadPyodide({ indexURL: PYODIDE });
   py.globals.set("_emit", (s) => postMessage({ t: "out", id: runId, s }));
   py.setStdin({
@@ -115,7 +115,7 @@ async function init() {
   py.runPython(SETUP);
   postMessage({ t: "ready" });
 }
-const ready = (typeof loadPyodide === "function" ? init() : Promise.reject("Pyodide nije ucitan")).catch((e) => postMessage({ t: "fatal", s: String(e) }));
+const ready = (typeof loadPyodide === "function" ? init() : Promise.reject("Pyodide nije učitan")).catch((e) => postMessage({ t: "fatal", s: String(e) }));
 
 function cleanTrace(msg) {
   // izbaci interne Pyodide frejmove, ostavi samo korisnikov kod
@@ -151,7 +151,7 @@ onmessage = (e) => { if (e.data.t === "run") last = last.then(() => runCode(e.da
 async function runCode(m) {
   await ready;
   if (!py) {
-    postMessage({ t: "fatal", s: "Python se nije ucitao. Proveri internet vezu, osvezi stranicu i probaj ponovo." });
+    postMessage({ t: "fatal", s: "Python se nije učitao. Proveri internet vezu, osveži stranicu i probaj ponovo." });
     return;
   }
   stdinLines = m.stdin || [];
