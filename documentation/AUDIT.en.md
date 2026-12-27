@@ -86,7 +86,7 @@ The script warns when the folders `book` and `lessons_html` are missing, while t
 
 **F15. Mixed languages and spelling.** Messages are in both Serbian and English; Serbian text has no diacritics (probably intentional). Typo in floor 10 task (level 8): "terarni operator" → "ternarni".
 
-**F16. Security / privacy (informational).** The API key is stored in plain text (`settings.json`, `localStorage`). The Jupyter kernel talks over local TCP without encryption (console warning) – localhost only. AI answer text is properly escaped (no HTML injection).
+**F16. Security / privacy (informational).** The API key is stored in plain text (`settings.json`, `localStorage`). The Jupyter kernel talks over local TCP without encryption (console warning) – localhost only. AI answer text is properly escaped (no HTML injection). **Changed later (December 2026):** on Windows the key is encrypted (DPAPI), and in the browser it disappears when the tab is closed, unless the user ticks the box to remember it.
 
 **F17. Possible race in `lab._poll`** (output arriving after `idle`): not observed in tests; mentioned because CHECK could then wrongly say "JOS NE".
 
@@ -103,17 +103,17 @@ All findings were addressed. After the fixes, the following were re-run: `verify
 | F3 | ✅ fixed | `app.js` drops leading model messages from the history; tested with a fake reply (29 messages sent, the first is the user's) |
 | F4 | ✅ fixed | Desktop shows `image/png` plots below the output (tested) |
 | F5 | ✅ fixed | Desktop got the same lenient number comparison as the web (`same_output`), following the intent of the "fix output check" commit |
-| F6 | ⚠ partial | Versions pinned in `requirements.txt`. Checking floors 20–26 inside Pyodide is still impossible without CDN access; test manually in a browser |
+| F6 | ⚠ partial | Versions pinned in `requirements.txt`. Checking floors 20–26 inside Pyodide is still impossible without CDN access; test manually in a browser. **Later (24 Dec 2026):** one task from each of the new floors 12–16 was checked on the published site; the bug on floor 13 is fixed |
 | F7 | ✅ fixed | Title "Sta ispisuje ovaj kod?" hidden when the question is in a comment (35 questions have no `print`, the title is hidden for 34; the one with `t[0]=5` keeps it) |
-| F8 | ➖ no change | Intentional behaviour (README); stays documented |
+| F8 | ✅ changed later | Left as intentional during the audit; since December 2026 every run starts without old variables (except in the notebook) |
 | F9 | ✅ fixed | `make_release.py` cleaned: no nonexistent files, does not copy `docs/`, `documentation/`, tools |
 | F10 | ✅ fixed | Removed `DONE_FLOORS`, `PROGRESS`, `blink`, `extra`, the duplicate import, `api_key.txt`. The `locked` branch stays because it depends on `UNLOCK_ALL` |
 | F11 | ✅ fixed | `if __name__ == "__main__":` in `main.py` |
 | F12 | ✅ fixed | `progress.mark` and `ai.save_settings` catch write errors; ACCOUNT shows a message |
 | F13 | ✅ fixed | `except Exception` replaced with narrower exceptions in `ai.py`; `lab._poll` has one clear block that reports the error type |
 | F14 | ✅ fixed | Chat rendering limited to once per 80 ms (200 chunks → 1 render) |
-| F15 | ⚠ partial | Fixed "terarni" → "ternarni". The Serbian/English mix stays (authors' decision) |
-| F16 | ➖ no change | Informational |
+| F15 | ⚠ partial | Fixed "terarni" → "ternarni". The Serbian/English mix stays (authors' decision). The letters č, ć, š, ž and đ were added to the game text later |
+| F16 | ✅ changed later | The key is encrypted on Windows (DPAPI), and in the browser it is deleted by default when the tab is closed |
 | F17 | ➖ not a bug | Jupyter sends output and `idle` over the same iopub channel, so the order is guaranteed; the race cannot happen on that path |
 | F18 | ⚠ partial | Duplicated desktop/web logic is unavoidable; added `verify_tasks.py` to keep the data consistent |
 

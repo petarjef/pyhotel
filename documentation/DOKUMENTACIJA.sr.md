@@ -214,7 +214,7 @@ Klase:
 
 **Stanje nivoa** (`LevelsPage.show_floor`): nivo je `done` ako je rešen, `cur` ako je prvi nerešen (`lvl == done_count + 1`), inače `locked` (dugme onemogućeno). Znači nivoi se rešavaju **redom**.
 
-**Kviz** (`QuizPage`): kod pitanja sa jednim tačnim odgovorom klik odmah ocenjuje (`_pick`): tačan → zeleno, netačan → sivo i dugme se onemogući. Kod dva tačna odgovora i kod kucanja igrač potvrđuje dugmetom PROVERI (`_check`). `norm_answer` zanemaruje višak razmaka i vrstu navodnika u ukucanom odgovoru. Tačan odgovor → „TAČNO!“, NEXT i signal `solved`; posle netačnog može da se proba ponovo.
+**Kviz** (`QuizPage`): kod pitanja sa jednim tačnim odgovorom klik odmah ocenjuje (`_pick`): tačan → zeleno, netačan → sivo i dugme se onemogući. Kod dva tačna odgovora i kod kucanja igrač potvrđuje dugmetom PROVERI (`_check`). `norm_answer` zanemaruje višak razmaka i vrstu navodnika u ukucanom odgovoru. Tačan odgovor → „Tačno“, NEXT i signal `solved`; posle netačnog može da se proba ponovo.
 
 **Provera koda – srce igre** (`TaskLab`):
 1. Klik na **CHECK** → `check()`: `captured = ""`, `checking = True`, pozove `run()`.
@@ -240,7 +240,7 @@ Klase:
 **`CodeLab(QWidget)`** – vrh: BACK i naslov; ispod tekst zadatka (skroluje se ako je duži od 240 px), traka KOD sa dugmadima RESET/STOP/RUN, editor sa brojevima linija (razmera 3), traka ISPIS, izlaz (razmera 2) i skriveno polje za `input()`. `TaskLab` dodaje zeleno CHECK, a posle provere rezultat u traci ISPIS: „Tačno“ i NEXT, ili „Netačno“ i traženi ispis ispod igračevog.
 
 **Kako radi izvršavanje** (Jupyter protokol):
-1. `ensure_kernel()` → `start_new_kernel("python3")` pokreće **poseban proces** sa Python kernelom i vraća `km` (KernelManager – upravlja procesom) i `kc` (KernelClient – šalje i prima poruke). Kernel se pokreće **lenjo**, tek pri prvom korišćenju, i ostaje živ.
+1. `ensure_kernel()` → `start_new_kernel("python3")` pokreće **poseban proces** sa Python kernelom i vraća `km` (KernelManager – upravlja procesom) i `kc` (KernelClient – šalje i prima poruke). Kernel se ne pokreće zajedno sa igrom, nego kad se prvi put otvori Code Lab ili zadatak sa kodom (`_boot`), i ostaje upaljen.
 2. `run()` → `kc.execute(kod)` vraća `msg_id`.
 3. `QTimer` na 40 ms zove `_poll()`:
    - čita **iopub** kanal (ispis kernela) dok ne dobije `queue.Empty`;
@@ -405,7 +405,7 @@ Web lokalno: `cd docs && python -m http.server 8000` pa `http://localhost:8000`.
 3. Otvori web verziju i pokreni jedan kod **unapred**; prvo učitavanje Pythona traje nekoliko sekundi, a NumPy/pandas još duže.
 4. Ako pokazuješ Monty Python čet, unesi Gemini API ključ unapred (ACCOUNT → GET KEY). U web verziji ne zatvaraj taj tab, jer se ključ tada briše. Sačuvan ključ se ne vidi na ekranu. Bez ključa čet ne radi, pa ga onda samo pomeni.
 5. Desktop verzija: `python main.py` iz aktiviranog venv-a (`pip install -r requirements.txt`). Proveri da se otvara pre prezentacije.
-6. Pokreni `python verify_tasks.py`: mora da ispiše „SVE U REDU“.
+6. Pokreni `python verify_tasks.py`, takođe iz aktiviranog venv-a: mora da ispiše „SVE U REDU“. Traje više od dva minuta, pa ga ne pokreći prvi put pred komisijom. Van venv-a prijavljuje greške, jer tamo nema biblioteka.
 
 ---
 
@@ -433,7 +433,7 @@ Samo kod korisnika, šalje se isključivo Googleu. Nije u repou, na sajtu ni u i
 Namerno: svi spratovi su otvoreni, ali su **nivoi unutar sprata** i dalje redom.
 
 **Kako radi crtanje hotela?**
-Bez slika: sve su pravougaonici (`fillRect`) u petlji; sprat se crta od indeksa `n-1-r`; crtaju se samo vidljivi spratovi.
+Zgrada, prozori, koferi i ljubimci nisu slike, nego pravougaonici (`fillRect`) u petlji; slika je samo Python logo na bilbordu; sprat se crta od indeksa `n-1-r`; crtaju se samo vidljivi spratovi.
 
 **Šta je signal/slot?**
 Qt mehanizam obaveštavanja: objekat emituje signal (`Signal`), a drugi slot (funkcija) je povezan sa `.connect`. Ekrani ne znaju jedni za druge; `PlayPage` ih spaja.

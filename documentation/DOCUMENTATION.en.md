@@ -214,7 +214,7 @@ Classes:
 
 **Level state** (`LevelsPage.show_floor`): a level is `done` if solved, `cur` if it is the first unsolved one (`lvl == done_count + 1`), otherwise `locked` (button disabled). So levels must be solved **in order**.
 
-**Quiz** (`QuizPage`): with one correct answer a click is graded at once (`_pick`): correct → green, wrong → grey and that button is disabled. With two correct answers, or a typed answer, the player confirms with PROVERI (`_check`). `norm_answer` ignores extra spaces and the kind of quotes in a typed answer. Correct → "TAČNO!", NEXT and the `solved` signal; after a wrong answer the player can try again.
+**Quiz** (`QuizPage`): with one correct answer a click is graded at once (`_pick`): correct → green, wrong → grey and that button is disabled. With two correct answers, or a typed answer, the player confirms with PROVERI (`_check`). `norm_answer` ignores extra spaces and the kind of quotes in a typed answer. Correct → "Tačno", NEXT and the `solved` signal; after a wrong answer the player can try again.
 
 **Answer checking – the heart of the game** (`TaskLab`):
 1. Click **CHECK** → `check()`: `captured = ""`, `checking = True`, calls `run()`.
@@ -240,7 +240,7 @@ Classes:
 **`CodeLab(QWidget)`** – top: BACK and the title, then a KOD strip with RESET/STOP/RUN above the editor and an ISPIS strip above the output (`TaskLab` adds a green CHECK and the result in the ISPIS strip: "Tačno" and NEXT, or "Netačno" and the expected output under the player's); in order: the task text (scrolls when taller than 240 px), the editor (stretch 3), the output (stretch 2) and a hidden field for `input()`.
 
 **How execution works** (Jupyter protocol):
-1. `ensure_kernel()` → `start_new_kernel("python3")` starts a **separate process** with a Python kernel and returns `km` (KernelManager – controls the process) and `kc` (KernelClient – sends and receives messages). The kernel starts **lazily**, on first use, and stays alive.
+1. `ensure_kernel()` → `start_new_kernel("python3")` starts a **separate process** with a Python kernel and returns `km` (KernelManager – controls the process) and `kc` (KernelClient – sends and receives messages). The kernel does not start with the game, but when the Code Lab or a coding task is opened for the first time (`_boot`), and it stays on.
 2. `run()` → `kc.execute(code)` returns a `msg_id`.
 3. A `QTimer` every 40 ms calls `_poll()`:
    - reads the **iopub** channel (kernel output) until `queue.Empty`;
@@ -405,7 +405,7 @@ Web locally: `cd docs && python -m http.server 8000`, then open `http://localhos
 3. Open the web version and run one piece of code **beforehand**; the first load of Python takes a few seconds, NumPy/pandas longer still.
 4. If you show the Monty Python chat, enter a Gemini API key beforehand (ACCOUNT → GET KEY). In the web version do not close that tab, because closing it deletes the key. A saved key is not visible on the screen. Without a key the chat does not work, so then only mention it.
 5. Desktop version: `python main.py` from an activated venv (`pip install -r requirements.txt`). Check that it opens before the presentation.
-6. Run `python verify_tasks.py`: it must print "SVE U REDU".
+6. Run `python verify_tasks.py`, also from the activated venv: it must print "SVE U REDU". It takes more than two minutes, so do not run it for the first time in front of the committee. Outside the venv it reports errors, because the libraries are not there.
 
 ---
 
@@ -433,7 +433,7 @@ Only on the user's machine, sent only to Google. It is not in the repo, on the s
 Intentional: all floors are open, but **levels within a floor** still go in order.
 
 **How is the hotel drawn?**
-No images: everything is rectangles (`fillRect`) in a loop; the floor is drawn from index `n-1-r`; only visible floors are painted.
+The building, windows, suitcases and pets are not images but rectangles (`fillRect`) drawn in a loop; the only image is the Python logo on the billboard; the floor is drawn from index `n-1-r`; only visible floors are painted.
 
 **What is signal/slot?**
 Qt's notification mechanism: an object emits a signal (`Signal`) and another object's slot (function) is attached with `.connect`. Screens do not know about each other; `PlayPage` wires them together.

@@ -86,7 +86,7 @@ Skripta upozorava ako nema fascikli `book` i `lessons_html`, a README kaže da k
 
 **N15. Mešanje jezika i pravopis.** Poruke su i na srpskom i na engleskom; srpski tekst je bez dijakritika (verovatno namerno). Greška u zadatku 10 (nivo 8): „terarni operator“ → „ternarni“.
 
-**N16. Bezbednost / privatnost (informativno).** API ključ je u običnom tekstu (`settings.json`, `localStorage`). Jupyter kernel komunicira preko lokalnog TCP‑a bez enkripcije (upozorenje u konzoli) – samo localhost. Prikaz teksta iz AI odgovora je pravilno „escape“‑ovan (nema HTML ubacivanja).
+**N16. Bezbednost / privatnost (informativno).** API ključ je u običnom tekstu (`settings.json`, `localStorage`). Jupyter kernel komunicira preko lokalnog TCP‑a bez enkripcije (upozorenje u konzoli) – samo localhost. Prikaz teksta iz AI odgovora je pravilno „escape“‑ovan (nema HTML ubacivanja). **Kasnije promenjeno (decembar 2026):** na Windows‑u je ključ šifrovan (DPAPI), a u browseru nestaje kad se tab zatvori, osim ako korisnik označi da se zapamti.
 
 **N17. Moguća trka u `lab._poll`** (ostatak ispisa posle `idle`): nije primećena u testovima; pominjem jer bi CHECK tada mogao pogrešno da javi „JOS NE“.
 
@@ -103,17 +103,17 @@ Svi nalazi su obrađeni. Posle popravki ponovo su pokrenuti: `verify_tasks.py` (
 | N3 | ✅ popravljeno | `app.js` izbacuje vodeće poruke modela iz istorije; testirano lažnim odgovorom (poslato 29 poruka, prva je korisnikova) |
 | N4 | ✅ popravljeno | Desktop prikazuje `image/png` grafike ispod izlaza (testirano) |
 | N5 | ✅ popravljeno | Desktop dobio isto blago poređenje brojeva kao web (`same_output`), prema nameri iz komita „fix output check“ |
-| N6 | ⚠ delimično | Verzije fiksirane u `requirements.txt`. Provera sprata 20–26 u Pyodide‑u i dalje nije moguća bez pristupa CDN‑u; testiraj ručno u browseru |
+| N6 | ⚠ delimično | Verzije fiksirane u `requirements.txt`. Provera sprata 20–26 u Pyodide‑u i dalje nije moguća bez pristupa CDN‑u; testiraj ručno u browseru. **Kasnije (24.12.2026):** na objavljenom sajtu je proveren po jedan zadatak sa svakog od novih spratova 12–16; greška na spratu 13 je ispravljena |
 | N7 | ✅ popravljeno | Naslov „Sta ispisuje ovaj kod?“ sakriven kad je pitanje u komentaru (35 pitanja bez `print`, naslov se krije za 34; samo pitanje sa `t[0]=5` ga zadržava) |
-| N8 | ➖ bez izmene | Namerno ponašanje (README); ostaje dokumentovano |
+| N8 | ✅ promenjeno kasnije | Pri auditu ostavljeno kao namerno; od decembra 2026. svako pokretanje kreće bez starih promenljivih (osim u notebook‑u) |
 | N9 | ✅ popravljeno | `make_release.py` očišćen: nema nepostojećih fajlova, ne kopira `docs/`, `documentation/`, alate |
 | N10 | ✅ popravljeno | Uklonjeni `DONE_FLOORS`, `PROGRESS`, `blink`, `extra`, dupli import, `api_key.txt`. Grana `locked` ostaje jer zavisi od `UNLOCK_ALL` |
 | N11 | ✅ popravljeno | `if __name__ == "__main__":` u `main.py` |
 | N12 | ✅ popravljeno | `progress.mark` i `ai.save_settings` hvataju greške upisa; ACCOUNT prikazuje poruku |
 | N13 | ✅ popravljeno | `except Exception` zamenjen užim izuzecima u `ai.py`; `lab._poll` ima jedan jasan blok koji javlja tip greške |
 | N14 | ✅ popravljeno | Iscrtavanje četa ograničeno na jednom u 80 ms (200 delića → 1 iscrtavanje) |
-| N15 | ⚠ delimično | Ispravljeno „terarni“ → „ternarni“. Mešanje srpskog i engleskog ostaje (odluka autora) |
-| N16 | ➖ bez izmene | Informativno |
+| N15 | ⚠ delimično | Ispravljeno „terarni“ → „ternarni“. Mešanje srpskog i engleskog ostaje (odluka autora). Kasnije su u tekst igre dodata slova č, ć, š, ž i đ |
+| N16 | ✅ promenjeno kasnije | Ključ je na Windows‑u šifrovan (DPAPI), a u browseru se podrazumevano briše sa zatvaranjem taba |
 | N17 | ➖ nije greška | Jupyter šalje izlaz i `idle` kroz isti iopub kanal, redosled je zagarantovan; trka nije moguća na tom putu |
 | N18 | ⚠ delimično | Duplirana logika desktop/web je neizbežna; dodat `verify_tasks.py` koji čuva podatke usklađenim |
 
